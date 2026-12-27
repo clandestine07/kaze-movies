@@ -381,40 +381,7 @@ authorship, cross-origin blocking, the AI endpoints (stub provider), session
 expiry, logout, account deletion — then **restarts the server** and proves
 sessions, workspaces and reviews survived.
 
----
 
-## Deployment (Render + Neon)
-
-The app is a single Node process + PostgreSQL, which maps cleanly to free
-tiers:
-
-1. **Neon** — create a free Postgres project; copy the **direct**
-   (non-pooler) connection string.
-2. **Migrate once** from your machine with that URL in a temporary env:
-   ```powershell
-   $env:DATABASE_URL = '<neon-direct-url>'
-   $env:DATABASE_SSL = 'true'
-   npm run db:migrate
-   npm run db:seed
-   Remove-Item Env:DATABASE_URL, Env:DATABASE_SSL
-   ```
-3. **Render** — New Web Service from this repo:
-   - Build: `npm ci --include=dev && npm run build`
-   - Start: `npm start`
-   - Health check path: `/api/health`
-   - Env: `DATABASE_URL` (Neon direct), `DATABASE_SSL=true`,
-     `COOKIE_SECURE=true`, `TRUST_PROXY=1`, `PG_POOL_MAX=5`, plus
-     `AI_API_KEY`, `TMDB_API_KEY`, and the mail/OTP vars if enabled.
-     Do **not** set `PORT` — Render provides it.
-4. Verify `/api/health`, register, save a movie, reload, log out/in —
-   data persists in Neon across Render restarts.
-
-Free-tier notes: Render free services sleep after idle (first hit is slow);
-run a **single instance** — rate limits/caches are per-process by design in
-this phase. Redis-backed shared state is the planned Phase-2 path when
-multi-instance serving is needed.
-
----
 
 ## Security model
 
@@ -430,39 +397,7 @@ multi-instance serving is needed.
 - Input is sanitized/bounded at the API boundary *and* backed by DB
   constraints (uniqueness, ranges, FK cascades)
 
----
 
-## Troubleshooting
-
-| Symptom | Fix |
-|---|---|
-| `EADDRINUSE … 0.0.0.0:3000` | An old server is still running. Stop the process listening on 3000 first, then start again. |
-| `DATABASE_URL is not set` | Copy `.env.example` → `.env` and set a real `DATABASE_URL`; restart the server (env is read at startup). |
-| AI buttons error / `503` | `AI_API_KEY` missing or provider/model wrong — check server env and restart. The app falls back to the built-in recommender meanwhile. |
-| OTP email `400` from provider | Mail key invalid, or sender domain unverified. For testing, the shared Resend sender only delivers to your account email; verify your domain for real users. |
-| TMDB search/posters empty | `TMDB_API_KEY` unset (curated fallback is active). Set the key and restart. Model/key 404s usually mean a retired model name — update the env value. |
-| Changed `.env` but nothing happened | Restart the server — env values are loaded once at startup. |
-| `npm start` shows old UI | Hard-refresh the browser (Ctrl+F5) so the new bundle is fetched. |
-
----
-
-## Project docs
-
-Internal architecture notes — the decision record (every major choice,
-alternatives rejected, and why) and the request/data-flow atlas (diagrams,
-threat model, testing architecture, scaling evolution) — are maintained
-locally by the project owner and intentionally not published in this
-repository.
-
-## Roadmap
-
-- Public shareable Taste DNA links and friend compatibility
-- Group Watch: room codes to find a movie everyone in the group likes
-- Episode-level/arc mood intelligence as richer metadata becomes available
-- Redis-backed shared rate limits/caches for multi-instance serving, then
-  a paid always-on deployment tier
-
----
 
 *Kaze Movies — explainable movie taste intelligence. Built with React,
 Express, PostgreSQL, TMDB and (optionally) Gemini/Groq + Resend.*
