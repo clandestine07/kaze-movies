@@ -1,0 +1,6 @@
+{
+  "name": "Kaze",
+  "description": "An editorial anime recommendation and taste-intelligence platform with explainable matching, personal tracking, live catalog search, and hardened full-stack security.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

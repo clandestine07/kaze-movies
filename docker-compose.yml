@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: kaze-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kaze
+      POSTGRES_USER: kaze
+      POSTGRES_PASSWORD: kaze_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - kaze_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kaze -d kaze"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Optional dedicated database for `npm run test:integration`.
+  # Created on first boot by the official Postgres entrypoint.
+  postgres-test:
+    image: postgres:16-alpine
+    container_name: kaze-postgres-test
+    profiles: ["test"]
+    environment:
+      POSTGRES_DB: kaze_test
+      POSTGRES_USER: kaze
+      POSTGRES_PASSWORD: kaze_dev_password
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kaze -d kaze_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  kaze_pg_data:

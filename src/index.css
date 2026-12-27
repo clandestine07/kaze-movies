@@ -1,0 +1,107 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  button, a, input, select, textarea {
+    outline-color: #e5484d;
+  }
+
+  :focus-visible {
+    outline: 2px solid #e5484d;
+    outline-offset: 2px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Subtle horizontal scrollbar for editorial rails */
+.rail-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(155, 161, 166, 0.25) transparent;
+}
+.rail-scroll::-webkit-scrollbar {
+  height: 6px;
+}
+.rail-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.rail-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(155, 161, 166, 0.28);
+  border-radius: 3px;
+}
+
+/* Cinema-grade range input */
+input[type="range"].kaze-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(155, 161, 166, 0.28);
+}
+input[type="range"].kaze-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #e5484d;
+  cursor: pointer;
+  border: 2px solid #f5f3ee;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+input[type="range"].kaze-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+input[type="range"].kaze-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #e5484d;
+  cursor: pointer;
+  border: 2px solid #f5f3ee;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.modal-backdrop-in {
+  animation: kazeFadeIn 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.modal-panel-in {
+  animation: kazeSlideUp 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes kazeFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes kazeSlideUp {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
