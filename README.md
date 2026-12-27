@@ -161,8 +161,9 @@ flowchart LR
     AUTH --> MAIL --> RESEND
 ```
 
-Key design decisions (full rationale in [`DECISION.md`](./DECISION.md),
-request/data flows in [`FLOW.md`](./FLOW.md)):
+Key design decisions (schema, sessions, JSONB workspace, optimistic
+concurrency, validation, hosting shape) and request/data flows are documented
+in internal architecture notes maintained locally by the project owner:
 
 - **Modular monolith, one process** — serves the API and the built SPA.
   Perfectly matches free-tier hosting (single instance, no Redis needed yet).
@@ -201,7 +202,6 @@ request/data flows in [`FLOW.md`](./FLOW.md)):
 ├── db/migrations/             # 001 initial schema · 002 email OTPs · 003 movie pivot
 ├── scripts/                   # migrate / seed / integration-test entrypoints
 ├── docker-compose.yml         # Local Postgres (+ optional test profile on :5433)
-├── DECISION.md · FLOW.md      # Architecture decision record + request-flow atlas
 └── .env.example               # Every environment variable, documented
 ```
 
@@ -411,7 +411,8 @@ tiers:
 
 Free-tier notes: Render free services sleep after idle (first hit is slow);
 run a **single instance** — rate limits/caches are per-process by design in
-this phase. See [`DECISION.md`](./DECISION.md) for the Phase-2 Redis path.
+this phase. Redis-backed shared state is the planned Phase-2 path when
+multi-instance serving is needed.
 
 ---
 
@@ -447,11 +448,11 @@ this phase. See [`DECISION.md`](./DECISION.md) for the Phase-2 Redis path.
 
 ## Project docs
 
-- [`DECISION.md`](./DECISION.md) — architecture decision record: every major
-  choice, alternatives rejected, and why (schema, sessions, JSONB workspace,
-  optimistic concurrency, validation, hosting shape)
-- [`FLOW.md`](./FLOW.md) — full request/data-flow atlas with diagrams,
-  threat model, testing architecture and scaling evolution
+Internal architecture notes — the decision record (every major choice,
+alternatives rejected, and why) and the request/data-flow atlas (diagrams,
+threat model, testing architecture, scaling evolution) — are maintained
+locally by the project owner and intentionally not published in this
+repository.
 
 ## Roadmap
 
