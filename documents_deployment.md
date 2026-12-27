@@ -23,8 +23,9 @@ Repo: https://github.com/clandestine07/kaze-movies (private)
 
 - [x] **Step 1 — Neon project linked** (database provisioned + app connected)
 - [x] **Step 2 — Migrations + seed applied on Neon**
-- [ ] Step 3 — Render web service created from the GitHub repo
-- [ ] Step 4 — Production environment variables configured on Render
+- [x] **Step 3 — Render web service created** from the GitHub repo
+- [x] **Step 4A — Core production env vars** (database, TLS, cookie, proxy)
+- [ ] Step 4B — Optional keys: AI, TMDB, email OTP
 - [ ] Step 5 — Smoke tests against the live URL
 - [ ] Step 6 — Post-deploy updates (TMDB application URL, custom domain later)
 
@@ -111,7 +112,7 @@ traffic; seeded editorial content.*
 
 ---
 
-## Step 3 — Render web service (next)
+## Step 3 — Render web service ✅
 
 **Why Render:** the app is a single long-running Node process (Express API +
 static SPA). Render’s free web service runs exactly that shape with GitHub
@@ -129,7 +130,13 @@ needed. Free tier sleeps when idle; acceptable for this phase.
 | Health check path | `/api/health` |
 | Instance | Free, single instance (rate limits/caches are per-process in Phase 1) |
 
-## Step 4 — Production environment variables (next)
+**Result:** Service created in the Singapore region (matching Neon's
+`aws-ap-southeast-1`) on the free instance. The first deploy's **build
+passed** but the process exited with `DATABASE_URL is not set` — expected,
+because no env vars existed yet. That failure proved the whole build/start
+pipeline works; only configuration was missing.
+
+## Step 4A — Core production env vars ✅
 
 Set in the Render dashboard (never in git):
 
@@ -145,6 +152,15 @@ Set in the Render dashboard (never in git):
 | `MAIL_OTP_REQUIRED`, `MAIL_API_KEY`, `MAIL_FROM`, `EMAIL_OTP_SECRET` | Email OTP (optional) |
 
 Do **not** set `PORT` — Render injects it.
+
+**Result (Step 4A):** The five core vars from the table above (`DATABASE_URL`
+pinned to the Neon pooled endpoint, `DATABASE_SSL`, `COOKIE_SECURE`,
+`TRUST_PROXY`, `PG_POOL_MAX`) were added in the Render dashboard. Saving
+them triggered a redeploy that **succeeded and went Live**, and
+`GET /api/health` was verified from outside the network:
+`{"status":"ok"}`.
+
+## Step 4B — Optional keys: AI, TMDB, email OTP (pending)
 
 ## Step 5 — Smoke tests (next)
 
