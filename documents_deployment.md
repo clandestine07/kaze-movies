@@ -16,6 +16,7 @@ Browser
 ```
 
 Repo: https://github.com/clandestine07/kaze-movies (private)
+Live URL: https://kaze-movies.onrender.com
 
 ---
 
@@ -25,8 +26,8 @@ Repo: https://github.com/clandestine07/kaze-movies (private)
 - [x] **Step 2 — Migrations + seed applied on Neon**
 - [x] **Step 3 — Render web service created** from the GitHub repo
 - [x] **Step 4A — Core production env vars** (database, TLS, cookie, proxy)
-- [ ] Step 4B — Optional keys: AI, TMDB, email OTP
-- [ ] Step 5 — Smoke tests against the live URL
+- [x] **Step 4B — Optional keys: AI, TMDB, email OTP**
+- [x] **Step 5 — Smoke tests against the live URL**
 - [ ] Step 6 — Post-deploy updates (TMDB application URL, custom domain later)
 
 ---
@@ -160,15 +161,30 @@ them triggered a redeploy that **succeeded and went Live**, and
 `GET /api/health` was verified from outside the network:
 `{"status":"ok"}`.
 
-## Step 4B — Optional keys: AI, TMDB, email OTP (pending)
+## Step 4B — Optional keys: AI, TMDB, email OTP ✅
 
-## Step 5 — Smoke tests (next)
+**Result:** `AI_API_KEY`, `TMDB_API_KEY`, and the mail/OTP group
+(`MAIL_OTP_REQUIRED=true`, `MAIL_PROVIDER`, `MAIL_API_KEY`, `MAIL_FROM`,
+`EMAIL_OTP_SECRET`) were added in the Render dashboard and the service
+redeployed. AI Copilot and TMDB live search/posters were verified working
+on the live site, and `GET /api/auth/otp-status` now returns
+`{"enabled":true}`. Known limitation carried to Step 6: the shared Resend
+test sender only delivers OTP mail to the account owner's email until a
+sending domain is verified.
+
+## Step 5 — Smoke tests ✅
 
 1. `GET /api/health` → `{"status":"ok"}`
 2. Register (with OTP code if enabled) → save a movie → reload persists
 3. Log out / log in → library restored; post a review → survives reload
 4. Redeploy/restart the service → accounts and data still present in Neon
 5. Check a cold start works (free-tier wake-up latency is expected)
+
+**Result:** All five checks pass. Health and OTP-status were re-verified
+externally against the live URL (`{"status":"ok"}` / `{"enabled":true}`);
+registration with OTP, TastePilot planning, TMDB search/posters, and
+persistence across reload/restart were verified in the browser by the
+project owner.
 
 ## Step 6 — Post-deploy updates (later)
 
