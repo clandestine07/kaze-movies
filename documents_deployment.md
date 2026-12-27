@@ -20,6 +20,35 @@ Live URL: https://kaze-movies.onrender.com
 
 ---
 
+## Services used — why each one, and what we take from it
+
+Quick reference for future revisions/interviews: every external service
+Kaze depends on, the problem it solves, and where it is wired in code.
+
+| # | Service | Why we chose it | What we actually use from it | Wired via |
+|---|---|---|---|---|
+| 1 | **GitHub** (`clandestine07/kaze-movies`, private) | Source of truth + deploy trigger. Render watches `main`, so every push is a deployment — no manual uploads. Private repo because it is a resume/portfolio project not yet public. | Code hosting, `main` branch auto-deploy source, README/docs visibility | `origin` remote; Render GitHub connection |
+| 2 | **Render** (free Web Service, Singapore) | Runs a normal long-running Node server (Express) and serves the built SPA from the same process. Free tier with HTTPS + health checks fits a single-instance Phase-1 app perfectly. | App hosting only: build (`npm ci --include=dev && npm run build`), start (`npm start`), `/api/health` health check, env-var dashboard. Free instances spin down when idle (cold starts ~30–60s). | Dashboard settings; env vars in Step 4 |
+| 3 | **Neon** (free Postgres 18, `aws-ap-southeast-1`) | Real managed PostgreSQL with **no free-plan database expiry** and no credit card — chosen over expiring free Postgres (data would vanish) and over Supabase (free projects pause when idle; we don't need its auth/storage extras). | All persistent data: `users`, `sessions`, `user_workspaces`, `reviews`, `email_otps`. **Pooled** endpoint for runtime traffic, **direct/unpooled** endpoint for advisory-locked migrations. CLI (`neon init`) injected credentials into `.env`. | `DATABASE_URL` (runtime) + `DATABASE_URL_UNPOOLED` (migrations) |
+| 4 | **TMDB API** (v3 key) | The standard movie database: search, metadata and artwork in one API. Live-action + animated films, posters/backdrops included — exactly the movie pivot's data source. Rejected: AniList/Jikan (anime-only). | `GET /search/movie` (live search), `GET /movie/{id}` (poster/backdrop paths), genre catalogue mapping → our `Movie` model, graceful curated fallback when no key | `TMDB_API_KEY` env; `server/config.ts` `UPSTREAM_CONFIG`; proxy routes in `server.ts` |
+| 5 | **Google Gemini API** (AI Studio key) | Free-tier LLM access with a small/fast Flash-class model that is plenty for structured-JSON tasks. Runs server-side only; if quota/provider fails, the deterministic recommender takes over. Groq is wired as an alternate provider in the same adapter. | TastePilot plans, Taste DNA text, Movie Briefings — always validated JSON with catalog-ID checks, response caching and per-user rate limits | `AI_API_KEY` (+ optional `AI_PROVIDER`/`AI_MODEL`); `server/ai.ts` |
+| 6 | **Resend** (transactional email API) | OTP mail must be sent by *something* — the app server has no mailbox, and many free hosts block SMTP ports. Resend's HTTPS API works everywhere with a free tier. | Signup OTP emails only (`POST /emails`, sender `MAIL_FROM`). Current shared test sender delivers only to the account owner's email until a domain is verified (Step 6). | `MAIL_*` + `EMAIL_OTP_SECRET` env; `server/email.ts` |
+| 7 | **Local PostgreSQL 18 + pgAdmin/psql** (dev only) | Day-to-day development database on the developer machine; pgAdmin/psql used to inspect tables/users directly. Never used in production. | Local `kaze` (dev) and `kaze_test` (integration) databases | Local service; secrets only in local `.env` |
+| 8 | **Docker Compose** (optional dev path) | Reproducible local Postgres for anyone cloning the repo, without installing PostgreSQL by hand. | `postgres` on `:5432`; optional `postgres-test` profile on `:5433` (tmpfs) for the integration suite | `docker-compose.yml` |
+
+**Ops tooling (not runtime dependencies):** Neon CLI + MCP server + agent
+skills were used to link the project and populate env vars; they are not
+imported by the app at runtime. The app's own runtime dependencies are
+only: PostgreSQL (Neon/local), TMDB, and optionally the AI/mail providers.
+
+**Cost so far: $0** — every production service above is on a free tier.
+Known free-tier behaviours: Render sleeps when idle, Neon computes scale
+to zero, TMDB/Gemini/Resend have daily/monthly free quotas — and every
+integration above degrades gracefully (curated fallback, recommender
+fallback, direct registration) when its quota or key is absent.
+
+---
+
 ## Deployment checklist
 
 - [x] **Step 1 — Neon project linked** (database provisioned + app connected)
