@@ -11,3 +11,4 @@ coverage/
 # Internal architecture notes — kept local, never published to the repo
 DECISION.md
 FLOW.md
+.neon
