@@ -1,13 +1,10 @@
-# 🎬 Kaze Movies — Explainable Movie Taste Intelligence
+# 🎬 Kaze Movies 
 
 A full-stack movie discovery app that combines a curated catalog with live
 TMDB search, a personal watchlist/library, an explainable taste-matching
 engine, and an AI copilot that plans your movie nights around your mood,
 free time and viewing history.
 
-> **One-line pitch:** movie databases give you endless lists to scroll. Kaze
-> learns your taste, explains *why* each recommendation fits you, and plans
-> what to watch **tonight**.
 
 ---
 
