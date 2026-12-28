@@ -5,6 +5,9 @@ TMDB search, a personal watchlist/library, an explainable taste-matching
 engine, and an AI copilot that plans your movie nights around your mood,
 free time and viewing history.
 
+**🌐 Live Demo:** https://kaze-movies.onrender.com  
+*(Free tier sleeps when idle — the first load after a break can take 30–60 seconds to wake up.)*
+
 
 ---
 
