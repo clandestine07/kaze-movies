@@ -169,7 +169,7 @@ export function MovieDetailModal({
             <div>
               <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums text-muted ">
                 <span className="inline-flex items-center gap-1 text-sm font-semibold text-ink ">
-                  <Star className="h-4 w-4 fill-accent text-accent" aria-hidden="true" />
+                  <Star className="h-3.5 w-3.5 fill-accent text-accent" aria-hidden="true" />
                   {movie.score.toFixed(1)}
                 </span>
                 <span aria-hidden="true">·</span>
@@ -318,7 +318,7 @@ export function MovieDetailModal({
                             }
                             className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-black/12 px-3 py-1.5 text-xs font-medium text-muted hover:text-ink dark:border-white/12 "
                           >
-                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            <Eye className="h-4 w-4" aria-hidden="true" />
                             Spoiler hidden — reveal review
                           </button>
                         ) : (
@@ -410,7 +410,7 @@ export function MovieDetailModal({
                         : 'border-black/12 text-ink hover:bg-black/5 dark:border-white/12 '
                     }`}
                   >
-                    <Heart className={`h-3.5 w-3.5 ${entry?.favorite ? 'fill-current' : ''}`} />
+                    <Heart className={`h-4 w-4 ${entry?.favorite ? 'fill-current' : ''}`} />
                     {entry?.favorite ? 'Favorited' : 'Favorite'}
                   </button>
                   <button
@@ -422,7 +422,7 @@ export function MovieDetailModal({
                     }
                     className="inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-lg bg-accent text-xs font-semibold text-white hover:bg-accent-hover"
                   >
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Check className="h-4 w-4" aria-hidden="true" />
                     {entry?.status === 'watched' ? 'Watched' : 'Mark watched'}
                   </button>
                 </div>
@@ -496,7 +496,7 @@ export function MovieDetailModal({
                         }`}
                       >
                         <span className="truncate">{list.name}</span>
-                        <Bookmark className={`h-3.5 w-3.5 shrink-0 ${included ? 'fill-accent text-accent' : ''}`} />
+                        <Bookmark className={`h-4 w-4 shrink-0 ${included ? 'fill-accent text-accent' : ''}`} />
                       </button>
                     );
                   })}
@@ -522,7 +522,7 @@ export function MovieDetailModal({
                       className="flex items-center justify-between rounded-lg border border-black/10 px-3 py-2 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent dark:border-white/10 "
                     >
                       <span>{link.platform}</span>
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
                     </a>
                   );
                 })}

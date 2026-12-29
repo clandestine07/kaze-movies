@@ -234,9 +234,9 @@ function SessionCheckScreen({
         className="inline-flex items-center gap-2 rounded-lg border border-black/12 px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-black/25 dark:border-white/12  dark:hover:border-white/25"
       >
         {theme === 'dark' ? (
-          <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+          <Sun className="h-4 w-4" aria-hidden="true" />
         ) : (
-          <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+          <Moon className="h-4 w-4" aria-hidden="true" />
         )}
         {theme === 'dark' ? 'Daylight' : 'Cinema'}
       </button>

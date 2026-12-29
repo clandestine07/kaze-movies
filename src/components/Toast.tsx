@@ -44,7 +44,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
           aria-label="Dismiss notification"
           className="ml-1 rounded p-0.5 text-muted hover:text-ink "
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="h-4 w-4" />
         </button>
       </div>
     </div>

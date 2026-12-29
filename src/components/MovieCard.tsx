@@ -72,7 +72,7 @@ export function MovieCard({
           <span>{movie.runtimeMin > 0 ? `${movie.runtimeMin} min` : 'Film'}</span>
           <span aria-hidden="true">·</span>
           <span className="inline-flex items-center gap-1 text-ink ">
-            <Star className="h-3 w-3 fill-accent text-accent" aria-hidden="true" />
+            <Star className="h-3.5 w-3.5 fill-accent text-accent" aria-hidden="true" />
             {movie.score.toFixed(1)}
           </span>
         </div>

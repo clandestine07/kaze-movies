@@ -148,7 +148,7 @@ export function TasteDnaPanel({ library }: TasteDnaPanelProps) {
             disabled={loading || tracked < 3}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
           >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
             {loading ? 'Generating…' : dna ? 'Regenerate' : 'Generate my card'}
           </button>
           {dna && (
@@ -158,14 +158,14 @@ export function TasteDnaPanel({ library }: TasteDnaPanelProps) {
                 onClick={() => downloadTasteDnaCard(dna)}
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-black/15 px-3 text-xs font-medium text-ink hover:border-black/35 dark:border-white/20 "
               >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" /> Download
+                <Download className="h-4 w-4" aria-hidden="true" /> Download
               </button>
               <button
                 type="button"
                 onClick={handleShare}
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-black/15 px-3 text-xs font-medium text-ink hover:border-black/35 dark:border-white/20 "
               >
-                <Share2 className="h-3.5 w-3.5" aria-hidden="true" /> {shared ? 'Copied!' : 'Share'}
+                <Share2 className="h-4 w-4" aria-hidden="true" /> {shared ? 'Copied!' : 'Share'}
               </button>
             </>
           )}

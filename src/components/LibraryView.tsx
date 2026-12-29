@@ -199,7 +199,7 @@ export function LibraryView({
             onClick={handleExportJson}
             className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-black/12 bg-surface px-3 text-xs font-medium text-ink hover:bg-black/5 dark:border-white/12   dark:hover:bg-white/6 whitespace-nowrap"
           >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <Download className="h-4 w-4" aria-hidden="true" />
             Export JSON
           </button>
           <button
@@ -207,7 +207,7 @@ export function LibraryView({
             onClick={handleExportCsv}
             className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-black/12 bg-surface px-3 text-xs font-medium text-ink hover:bg-black/5 dark:border-white/12   dark:hover:bg-white/6 whitespace-nowrap"
           >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <Download className="h-4 w-4" aria-hidden="true" />
             Export CSV
           </button>
           <button
@@ -215,7 +215,7 @@ export function LibraryView({
             onClick={() => fileInputRef.current?.click()}
             className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-black/12 bg-surface px-3 text-xs font-medium text-ink hover:bg-black/5 dark:border-white/12   dark:hover:bg-white/6 whitespace-nowrap"
           >
-            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+            <Upload className="h-4 w-4" aria-hidden="true" />
             Import JSON
           </button>
           <input
@@ -458,7 +458,7 @@ export function LibraryView({
                     Rating for {movie.title}
                   </label>
                   <div className="inline-flex h-9 items-center gap-1 rounded-md border border-black/12 px-2 dark:border-white/12">
-                    <Star className="h-3 w-3 fill-accent text-accent" aria-hidden="true" />
+                    <Star className="h-3.5 w-3.5 fill-accent text-accent" aria-hidden="true" />
                     <select
                       id={`rating-${entry.movieId}`}
                       value={entry.rating ?? ''}
@@ -488,7 +488,7 @@ export function LibraryView({
                       aria-label={`Movie briefing for ${movie.title}`}
                       className="inline-flex h-9 items-center gap-1 rounded-md border border-black/12 px-2.5 text-xs font-medium text-ink-soft hover:border-accent hover:text-accent dark:border-white/12 "
                     >
-                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Sparkles className="h-4 w-4" aria-hidden="true" />
                       Briefing
                     </button>
                   )}

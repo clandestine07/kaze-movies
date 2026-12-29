@@ -203,7 +203,7 @@ export function BrowseView({
                 : 'border-black/12 bg-surface text-ink-soft hover:bg-black/5 dark:border-white/12  '
             }`}
           >
-            <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+            <Globe className="h-4 w-4" aria-hidden="true" />
             {useLiveApi ? 'Live API: On' : 'Live API search'}
           </button>
 
@@ -213,7 +213,7 @@ export function BrowseView({
             aria-expanded={filtersOpen}
             className="inline-flex h-10 items-center gap-2 rounded-lg border border-black/12 bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-black/5 dark:border-white/12   dark:hover:bg-white/6 whitespace-nowrap"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             Filters
           </button>
 
@@ -377,7 +377,7 @@ export function BrowseView({
             onClick={clearFilters}
             className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
           >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
             Clear all filters
           </button>
         )}

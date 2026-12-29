@@ -93,7 +93,7 @@ export function TopBar({
             aria-label="Open account menu"
             className="inline-flex h-10 items-center gap-2 rounded-lg border border-black/15 bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:border-black/30 dark:border-white/15   dark:hover:border-white/30 whitespace-nowrap shrink-0"
           >
-            <User className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+            <User className="h-4 w-4 text-accent" aria-hidden="true" />
             <span className="max-w-[110px] truncate">{user.name}</span>
           </button>
           {menuOpen && (
@@ -118,7 +118,7 @@ export function TopBar({
                 }}
                 className="mt-1 flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-xs font-medium text-ink hover:bg-black/5  dark:hover:bg-white/6"
               >
-                {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+                {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                 {theme === 'dark' ? 'Switch to Daylight mode' : 'Switch to Cinema mode'}
               </button>
               <button
@@ -130,7 +130,7 @@ export function TopBar({
                 }}
                 className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-xs font-medium text-accent hover:bg-accent/10"
               >
-                <LogOut className="h-3.5 w-3.5" />
+                <LogOut className="h-4 w-4" />
                 Sign Out
               </button>
               <button
@@ -142,7 +142,7 @@ export function TopBar({
                 }}
                 className="mt-1 flex w-full items-center gap-2.5 rounded-md border-t border-black/8 px-3 py-2 text-left text-xs font-medium text-accent hover:bg-accent/10 dark:border-white/10"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="h-4 w-4" />
                 Delete account
               </button>
             </div>

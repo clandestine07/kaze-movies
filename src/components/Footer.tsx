@@ -39,7 +39,7 @@ export function Footer({ theme, onToggleTheme, onNavigate }: FooterProps) {
             onClick={onToggleTheme}
             className="inline-flex items-center gap-1.5 rounded-md border border-black/12 px-2.5 py-1.5 text-ink transition-colors hover:bg-black/5 dark:border-white/12  dark:hover:bg-white/6 whitespace-nowrap"
           >
-            {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             {theme === 'dark' ? 'Daylight' : 'Cinema'}
           </button>
         </div>

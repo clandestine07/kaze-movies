@@ -204,9 +204,9 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
           className="inline-flex h-9 items-center gap-2 rounded-lg border border-black/12 bg-surface/70 px-3 text-xs font-medium text-ink-soft backdrop-blur-sm transition-colors hover:border-black/25 dark:border-white/12 dark:bg-white/5  dark:hover:border-white/25"
         >
           {theme === 'dark' ? (
-            <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+            <Sun className="h-4 w-4" aria-hidden="true" />
           ) : (
-            <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+            <Moon className="h-4 w-4" aria-hidden="true" />
           )}
           {theme === 'dark' ? 'Daylight' : 'Cinema'}
         </button>
@@ -215,7 +215,7 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
       <main className="relative z-10 mx-auto grid w-full max-w-[1200px] flex-1 items-center gap-10 px-4 pb-14 pt-2 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:px-8">
         <section className="max-w-xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-surface/70 px-3 py-1 text-[11px] font-medium text-muted backdrop-blur-sm dark:border-white/10 dark:bg-white/5 ">
-            <Lock className="h-3 w-3 text-accent" aria-hidden="true" />
+            <Lock className="h-4 w-4 text-accent" aria-hidden="true" />
             Private workspace · Sign-in required
           </div>
 
@@ -250,7 +250,7 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
           </ul>
 
           <p className="mt-8 flex items-start gap-2 text-[11px] leading-relaxed text-faint ">
-            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
             Passwords are hashed with async scrypt and sessions use an HttpOnly, SameSite=Lax
             cookie. Every catalog, library, search, poster, and review API requires an active
             session.
@@ -262,7 +262,7 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
           className="w-full max-w-md justify-self-center rounded-2xl border border-black/10 bg-surface p-6 shadow-2xl shadow-black/5 dark:border-white/12  dark:shadow-black/40 sm:p-8 lg:justify-self-end"
         >
           <div className="flex items-center gap-2 text-xs text-muted ">
-            <Lock className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+            <Lock className="h-4 w-4 text-accent" aria-hidden="true" />
             <span>Protected session · scrypt + HttpOnly cookie</span>
           </div>
 
