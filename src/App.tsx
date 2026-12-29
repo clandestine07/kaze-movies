@@ -215,15 +215,15 @@ function SessionCheckScreen({
   onToggleTheme: () => void;
 }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-[#faf9f6] px-4 text-[#141518] dark:bg-[#0b0c0e] dark:text-[#f5f3ee]">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-bg px-4 text-ink  ">
       <span className="font-display text-2xl font-bold tracking-tight">{APP_CONFIG.name}</span>
       <div
         role="status"
         aria-live="polite"
-        className="flex items-center gap-3 text-sm text-[#5d626b] dark:text-[#9ba1a6]"
+        className="flex items-center gap-3 text-sm text-muted "
       >
         <span
-          className="h-4 w-4 animate-spin rounded-full border-2 border-[#e5484d]/30 border-t-[#e5484d]"
+          className="h-4 w-4 animate-spin rounded-full border-2 border-accent/30 border-t-accent"
           aria-hidden="true"
         />
         Checking your session…
@@ -231,7 +231,7 @@ function SessionCheckScreen({
       <button
         type="button"
         onClick={onToggleTheme}
-        className="inline-flex items-center gap-2 rounded-lg border border-black/12 px-3 py-1.5 text-xs font-medium text-[#5d626b] transition-colors hover:border-black/25 dark:border-white/12 dark:text-[#9ba1a6] dark:hover:border-white/25"
+        className="inline-flex items-center gap-2 rounded-lg border border-black/12 px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-black/25 dark:border-white/12  dark:hover:border-white/25"
       >
         {theme === 'dark' ? (
           <Sun className="h-3.5 w-3.5" aria-hidden="true" />
@@ -621,7 +621,7 @@ function Workspace({ user, seed, theme, onToggleTheme, onSignedOut }: WorkspaceP
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#faf9f6] text-[#141518] dark:bg-[#0b0c0e] dark:text-[#f5f3ee]">
+    <div className="flex min-h-screen flex-col bg-bg text-ink  ">
       <TopBar
         activeView={activeView}
         onNavigate={navigateTo}
