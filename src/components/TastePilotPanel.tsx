@@ -35,7 +35,7 @@ function PlanStepCard({
 }) {
   const approxMinutes = step.movie.runtimeMin;
   return (
-    <div className="flex gap-4 rounded-xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-[#111318]">
+    <div className="flex gap-4 rounded-xl border border-black/10 bg-surface p-4 dark:border-white/10 ">
       <button
         type="button"
         onClick={() => onSelectMovie(step.movie)}
@@ -45,19 +45,19 @@ function PlanStepCard({
         <PosterArt movie={step.movie} variant="poster" compact />
       </button>
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-medium uppercase tracking-wide text-[#e5484d]">{label}</p>
+        <p className="text-[11px] font-medium uppercase tracking-wide text-accent">{label}</p>
         <button
           type="button"
           onClick={() => onSelectMovie(step.movie)}
-          className="mt-0.5 block max-w-full truncate text-left font-display text-base font-bold text-[#141518] hover:text-[#e5484d] dark:text-[#f5f3ee]"
+          className="mt-0.5 block max-w-full truncate text-left font-display text-base font-bold text-ink hover:text-accent "
         >
           {step.movie.title}
         </button>
-        <p className="mt-0.5 font-mono text-xs tabular-nums text-[#5d626b] dark:text-[#9ba1a6]">
+        <p className="mt-0.5 font-mono text-xs tabular-nums text-muted ">
           {step.movie.year} · {approxMinutes > 0 ? `~${approxMinutes} min` : 'Runtime unknown'} ·{' '}
           {step.confidence}% match
         </p>
-        <p className="mt-1.5 text-sm leading-relaxed text-[#474c54] dark:text-[#b4b9c0]">{step.reason}</p>
+        <p className="mt-1.5 text-sm leading-relaxed text-ink-soft ">{step.reason}</p>
       </div>
     </div>
   );
@@ -106,20 +106,20 @@ export function TastePilotPanel({ catalog = [], onSelectMovie }: TastePilotPanel
 
   return (
     <div className="mt-8 space-y-6">
-      <div className="rounded-xl border border-black/10 bg-white p-6 dark:border-white/10 dark:bg-[#111318]">
+      <div className="rounded-xl border border-black/10 bg-surface p-6 dark:border-white/10 ">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-[#e5484d]" aria-hidden="true" />
-          <h2 className="font-display text-lg font-bold text-[#141518] dark:text-[#f5f3ee]">
+          <Sparkles className="h-5 w-5 text-accent" aria-hidden="true" />
+          <h2 className="font-display text-lg font-bold text-ink ">
             TastePilot — plan my watch session
           </h2>
         </div>
-        <p className="mt-1 text-sm text-[#5d626b] dark:text-[#9ba1a6]">
+        <p className="mt-1 text-sm text-muted ">
           Tell TastePilot your time and mood. It builds tonight’s plan from your taste profile and library.
         </p>
 
         <div className="mt-5 space-y-4">
           <div>
-            <p className="text-xs font-medium text-[#474c54] dark:text-[#b4b9c0]">Free time</p>
+            <p className="text-xs font-medium text-ink-soft ">Free time</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {AI_UI_CONFIG.timeOptionsMinutes.map((option) => (
                 <button
@@ -129,8 +129,8 @@ export function TastePilotPanel({ catalog = [], onSelectMovie }: TastePilotPanel
                   aria-pressed={minutes === option}
                   className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                     minutes === option
-                      ? 'bg-[#e5484d] text-white'
-                      : 'border border-black/15 text-[#474c54] hover:border-black/30 dark:border-white/20 dark:text-[#b4b9c0]'
+                      ? 'bg-accent text-white'
+                      : 'border border-black/15 text-ink-soft hover:border-black/30 dark:border-white/20 '
                   }`}
                 >
                   {formatMinutes(option)}
@@ -141,14 +141,14 @@ export function TastePilotPanel({ catalog = [], onSelectMovie }: TastePilotPanel
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="tp-mood" className="text-xs font-medium text-[#474c54] dark:text-[#b4b9c0]">
+              <label htmlFor="tp-mood" className="text-xs font-medium text-ink-soft ">
                 Mood
               </label>
               <select
                 id="tp-mood"
                 value={mood}
                 onChange={(e) => setMood(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-lg border border-black/12 bg-white px-2.5 text-sm text-[#141518] dark:border-white/12 dark:bg-[#171a22] dark:text-[#f5f3ee]"
+                className="mt-1.5 h-10 w-full rounded-lg border border-black/12 bg-surface-raised px-2.5 text-sm text-ink dark:border-white/12  "
               >
                 {MOOD_OPTIONS.map((option) => (
                   <option key={option || 'any'} value={option}>
@@ -158,14 +158,14 @@ export function TastePilotPanel({ catalog = [], onSelectMovie }: TastePilotPanel
               </select>
             </div>
             <div>
-              <label htmlFor="tp-energy" className="text-xs font-medium text-[#474c54] dark:text-[#b4b9c0]">
+              <label htmlFor="tp-energy" className="text-xs font-medium text-ink-soft ">
                 Energy
               </label>
               <select
                 id="tp-energy"
                 value={energy}
                 onChange={(e) => setEnergy(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-lg border border-black/12 bg-white px-2.5 text-sm text-[#141518] dark:border-white/12 dark:bg-[#171a22] dark:text-[#f5f3ee]"
+                className="mt-1.5 h-10 w-full rounded-lg border border-black/12 bg-surface-raised px-2.5 text-sm text-ink dark:border-white/12  "
               >
                 {ENERGY_OPTIONS.map((option) => (
                   <option key={option} value={option}>
@@ -177,7 +177,7 @@ export function TastePilotPanel({ catalog = [], onSelectMovie }: TastePilotPanel
           </div>
 
           <div>
-            <p className="text-xs font-medium text-[#474c54] dark:text-[#b4b9c0]">Avoid</p>
+            <p className="text-xs font-medium text-ink-soft ">Avoid</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {AVOID_OPTIONS.map((option) => {
                 const active = avoid.includes(option);
@@ -189,8 +189,8 @@ export function TastePilotPanel({ catalog = [], onSelectMovie }: TastePilotPanel
                     aria-pressed={active}
                     className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                       active
-                        ? 'bg-[#141518] text-white dark:bg-white dark:text-[#141518]'
-                        : 'border border-black/15 text-[#474c54] hover:border-black/30 dark:border-white/20 dark:text-[#b4b9c0]'
+                        ? 'bg-ink text-bg '
+                        : 'border border-black/15 text-ink-soft hover:border-black/30 dark:border-white/20 '
                     }`}
                   >
                     {option}
@@ -201,7 +201,7 @@ export function TastePilotPanel({ catalog = [], onSelectMovie }: TastePilotPanel
           </div>
 
           <div>
-            <label htmlFor="tp-prompt" className="text-xs font-medium text-[#474c54] dark:text-[#b4b9c0]">
+            <label htmlFor="tp-prompt" className="text-xs font-medium text-ink-soft ">
               Describe tonight (optional)
             </label>
             <textarea
@@ -211,9 +211,9 @@ export function TastePilotPanel({ catalog = [], onSelectMovie }: TastePilotPanel
               maxLength={AI_UI_CONFIG.promptMaxLength}
               rows={2}
               placeholder="e.g. Stressed after work, want something calm but not childish"
-              className="mt-1.5 w-full rounded-lg border border-black/12 bg-white px-3 py-2 text-sm text-[#141518] dark:border-white/12 dark:bg-[#171a22] dark:text-[#f5f3ee]"
+              className="mt-1.5 w-full rounded-lg border border-black/12 bg-surface-raised px-3 py-2 text-sm text-ink dark:border-white/12  "
             />
-            <p className="mt-1 text-right font-mono text-[11px] tabular-nums text-[#696f78]">
+            <p className="mt-1 text-right font-mono text-[11px] tabular-nums text-faint">
               {prompt.length}/{AI_UI_CONFIG.promptMaxLength}
             </p>
           </div>
@@ -223,13 +223,13 @@ export function TastePilotPanel({ catalog = [], onSelectMovie }: TastePilotPanel
           type="button"
           onClick={handlePlan}
           disabled={loading}
-          className="mt-2 inline-flex h-11 items-center gap-2 rounded-lg bg-[#e5484d] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#cf393e] disabled:opacity-60"
+          className="mt-2 inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
         >
           {loading ? <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
           {loading ? 'Planning…' : 'Plan my session'}
         </button>
         {error && (
-          <p role="alert" className="mt-3 rounded-lg border border-[#e5484d]/35 bg-[#e5484d]/10 px-3 py-2 text-xs text-[#c8353a] dark:text-[#ff8c90]">
+          <p role="alert" className="mt-3 rounded-lg border border-accent/35 bg-accent/10 px-3 py-2 text-xs text-accent-fg ">
             {error} You can still use Blend, Calibrate and Surprise Me below.
           </p>
         )}
@@ -237,7 +237,7 @@ export function TastePilotPanel({ catalog = [], onSelectMovie }: TastePilotPanel
 
       {plan && (
         <div className="space-y-3" aria-live="polite">
-          <h3 className="font-display text-xl font-bold text-[#141518] dark:text-[#f5f3ee]">{plan.headline}</h3>
+          <h3 className="font-display text-xl font-bold text-ink ">{plan.headline}</h3>
           {plan.steps.map((step, idx) => (
             <PlanStepCard key={`${step.movie.id}-${idx}`} step={hydrateStep(step)} label={`Step ${idx + 1}`} onSelectMovie={onSelectMovie} />
           ))}
@@ -245,19 +245,19 @@ export function TastePilotPanel({ catalog = [], onSelectMovie }: TastePilotPanel
             <PlanStepCard step={hydrateStep(plan.fallback)} label="If it's not clicking" onSelectMovie={onSelectMovie} />
           )}
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="text-xs text-[#5d626b] dark:text-[#9ba1a6]">How was it?</span>
+            <span className="text-xs text-muted ">How was it?</span>
             {FEEDBACK_OPTIONS.map((option) => (
               <button
                 key={option.id}
                 type="button"
                 onClick={() => setFeedbackAvoid(option.avoid)}
                 aria-pressed={JSON.stringify(feedbackAvoid) === JSON.stringify(option.avoid)}
-                className="rounded-full border border-black/15 px-3 py-1.5 text-xs font-medium text-[#474c54] hover:border-[#e5484d] hover:text-[#e5484d] dark:border-white/20 dark:text-[#b4b9c0]"
+                className="rounded-full border border-black/15 px-3 py-1.5 text-xs font-medium text-ink-soft hover:border-accent hover:text-accent dark:border-white/20 "
               >
                 {option.label}
               </button>
             ))}
-            <span className="text-[11px] text-[#696f78] dark:text-[#868d96]">Feedback shapes your next plan.</span>
+            <span className="text-[11px] text-faint ">Feedback shapes your next plan.</span>
           </div>
         </div>
       )}

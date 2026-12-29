@@ -1605,13 +1605,6 @@ function mapTmdbToMovie(item: TmdbSearchResult): Movie | null {
       'Fetched live from TMDB. Taste profile not yet calibrated; excluded from match scoring.',
     posterImage: posterUrl,
     backdropImage: backdropUrl ?? posterUrl,
-    palette: {
-      bgFrom: '#1f232b',
-      bgTo: '#0e1014',
-      accent: '#e5484d',
-      ink: '#f5f3ee',
-      motif: 'horizon',
-    },
     streaming: [{ platform: 'TMDB', url: `https://www.themoviedb.org/movie/${item.id}` }],
     isLiveResult: true,
   };

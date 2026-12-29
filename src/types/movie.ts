@@ -38,14 +38,6 @@ export interface StreamingLink {
   url: string;
 }
 
-export interface PosterPalette {
-  bgFrom: string;
-  bgTo: string;
-  accent: string;
-  ink: string;
-  motif: 'arch' | 'horizon' | 'grid' | 'circle' | 'wave' | 'peaks' | 'lantern' | 'prism';
-}
-
 export interface Movie {
   id: string;
   tmdbId?: number;
@@ -71,7 +63,6 @@ export interface Movie {
   editorialNote: string;
   backdropImage?: string;
   posterImage?: string;
-  palette: PosterPalette;
   streaming: StreamingLink[];
   isLiveResult?: boolean;
 }
@@ -136,7 +127,6 @@ export interface CuratedCollection {
   essay: string;
   movieIds: string[];
   coverImage?: string;
-  palette: PosterPalette;
 }
 
 export interface MoodDefinition {

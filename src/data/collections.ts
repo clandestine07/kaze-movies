@@ -54,7 +54,6 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     essay:
       'These are films built at maximum scale — deserts, battlefields and starships rendered with total commitment. Queue one up, kill the lights, and let the runtime pay you back.',
     movieIds: ['dune-part-two', 'mad-max-fury-road', 'interstellar', 'oppenheimer'],
-    palette: { bgFrom: '#4a2f16', bgTo: '#171006', accent: '#e3a857', ink: '#faf3e7', motif: 'horizon' },
   },
   {
     id: 'single-night-masterpieces',
@@ -64,7 +63,6 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     essay:
       'Not every great film needs three hours. Each pick here lands a complete emotional arc in about two hours or less — dense, precise and done before midnight.',
     movieIds: ['parasite', 'whiplash', 'past-lives', 'knives-out', '1917', 'the-holdovers'],
-    palette: { bgFrom: '#1f363d', bgTo: '#0d171c', accent: '#e5b96b', ink: '#eef4f5', motif: 'wave' },
   },
   {
     id: 'midnight-noir',
@@ -74,7 +72,6 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     essay:
       'When spectacle drops away, shadow takes over. These thrillers trade explosions for dread, clues and moral rot — queue them up after dark.',
     movieIds: ['the-batman', 'the-dark-knight', 'pulp-fiction', 'parasite', 'inception'],
-    palette: { bgFrom: '#231d1c', bgTo: '#0e0c0c', accent: '#c94c4c', ink: '#f2ece9', motif: 'grid' },
   },
   {
     id: 'time-memory-scifi',
@@ -84,7 +81,6 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     essay:
       'The best sci-fi uses futuristic premises as a magnifying glass for love, grief and responsibility. These titles reward close attention on first viewing and rewatch alike.',
     movieIds: ['interstellar', 'inception', 'everything-everywhere', 'oppenheimer', 'dune-part-two'],
-    palette: { bgFrom: '#1a2433', bgTo: '#0c1018', accent: '#d89b4b', ink: '#eef1f6', motif: 'circle' },
   },
 ];
 

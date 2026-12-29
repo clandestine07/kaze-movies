@@ -183,30 +183,21 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden bg-[#faf9f6] text-[#141518] dark:bg-[#0b0c0e] dark:text-[#f5f3ee]">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-[#e5484d]/12 blur-3xl dark:bg-[#e5484d]/16"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-40 -right-24 h-[28rem] w-[28rem] rounded-full bg-[#d9a441]/12 blur-3xl dark:bg-[#d9a441]/10"
-      />
-
+    <div className="relative flex min-h-screen flex-col overflow-hidden bg-bg text-ink  ">
       <header className="relative z-10 mx-auto flex w-full max-w-[1200px] items-center justify-between px-4 py-6 sm:px-6 lg:px-8">
-        <span className="font-display text-xl font-bold tracking-tight text-[#141518] dark:text-[#f5f3ee]">
+        <span className="font-display text-xl font-bold tracking-tight text-ink ">
           {APP_CONFIG.name}
         </span>
         <button
           type="button"
           onClick={onToggleTheme}
           aria-label={theme === 'dark' ? 'Switch to daylight mode' : 'Switch to cinema mode'}
-          className="inline-flex h-9 items-center gap-2 rounded-lg border border-black/12 bg-white/70 px-3 text-xs font-medium text-[#474c54] backdrop-blur-sm transition-colors hover:border-black/25 dark:border-white/12 dark:bg-white/5 dark:text-[#b4b9c0] dark:hover:border-white/25"
+          className="inline-flex h-9 items-center gap-2 rounded-lg border border-black/12 bg-surface/70 px-3 text-xs font-medium text-ink-soft backdrop-blur-sm transition-colors hover:border-black/25 dark:border-white/12 dark:bg-white/5  dark:hover:border-white/25"
         >
           {theme === 'dark' ? (
-            <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+            <Sun className="h-4 w-4" aria-hidden="true" />
           ) : (
-            <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+            <Moon className="h-4 w-4" aria-hidden="true" />
           )}
           {theme === 'dark' ? 'Daylight' : 'Cinema'}
         </button>
@@ -214,15 +205,15 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
 
       <main className="relative z-10 mx-auto grid w-full max-w-[1200px] flex-1 items-center gap-10 px-4 pb-14 pt-2 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:px-8">
         <section className="max-w-xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/70 px-3 py-1 text-[11px] font-medium text-[#5d626b] backdrop-blur-sm dark:border-white/10 dark:bg-white/5 dark:text-[#9ba1a6]">
-            <Lock className="h-3 w-3 text-[#e5484d]" aria-hidden="true" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-surface/70 px-3 py-1 text-[11px] font-medium text-muted backdrop-blur-sm dark:border-white/10 dark:bg-white/5 ">
+            <Lock className="h-4 w-4 text-accent" aria-hidden="true" />
             Private workspace · Sign-in required
           </div>
 
-          <h1 className="mt-5 font-display text-4xl font-bold leading-[1.08] tracking-tight text-[#141518] dark:text-[#f5f3ee] sm:text-5xl">
+          <h1 className="mt-5 font-display text-4xl font-bold leading-[1.08] tracking-tight text-ink  sm:text-5xl">
             Your next favorite movie starts with a sign-in.
           </h1>
-          <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-[#5d626b] dark:text-[#9ba1a6]">
+          <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-muted ">
             {APP_CONFIG.name} keeps every library entry, custom list, taste profile, and review behind
             your own account. Sign in or create an account to open the catalog and live
             discovery tools.
@@ -233,14 +224,14 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
               const Icon = item.icon;
               return (
                 <li key={item.title} className="flex gap-3.5">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-white text-[#e5484d] dark:border-white/10 dark:bg-white/5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-surface text-accent dark:border-white/10 dark:bg-white/5">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <span>
-                    <span className="block text-sm font-semibold text-[#141518] dark:text-[#f5f3ee]">
+                    <span className="block text-sm font-semibold text-ink ">
                       {item.title}
                     </span>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-[#5d626b] dark:text-[#9ba1a6]">
+                    <span className="mt-0.5 block text-xs leading-relaxed text-muted ">
                       {item.body}
                     </span>
                   </span>
@@ -249,8 +240,8 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
             })}
           </ul>
 
-          <p className="mt-8 flex items-start gap-2 text-[11px] leading-relaxed text-[#696f78] dark:text-[#868d96]">
-            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2ea043]" aria-hidden="true" />
+          <p className="mt-8 flex items-start gap-2 text-[11px] leading-relaxed text-faint ">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
             Passwords are hashed with async scrypt and sessions use an HttpOnly, SameSite=Lax
             cookie. Every catalog, library, search, poster, and review API requires an active
             session.
@@ -259,20 +250,20 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
 
         <section
           aria-labelledby="auth-gate-title"
-          className="w-full max-w-md justify-self-center rounded-2xl border border-black/10 bg-white p-6 shadow-2xl shadow-black/5 dark:border-white/12 dark:bg-[#14171e] dark:shadow-black/40 sm:p-8 lg:justify-self-end"
+          className="w-full max-w-md justify-self-center rounded-2xl border border-black/10 bg-surface p-6 shadow-2xl shadow-black/5 dark:border-white/12  dark:shadow-black/40 sm:p-8 lg:justify-self-end"
         >
-          <div className="flex items-center gap-2 text-xs text-[#5d626b] dark:text-[#9ba1a6]">
-            <Lock className="h-3.5 w-3.5 text-[#e5484d]" aria-hidden="true" />
+          <div className="flex items-center gap-2 text-xs text-muted ">
+            <Lock className="h-4 w-4 text-accent" aria-hidden="true" />
             <span>Protected session · scrypt + HttpOnly cookie</span>
           </div>
 
           <h2
             id="auth-gate-title"
-            className="mt-2 font-display text-2xl font-bold text-[#141518] dark:text-[#f5f3ee]"
+            className="mt-2 font-display text-2xl font-bold text-ink "
           >
             {mode === 'login' ? 'Welcome back' : 'Create your account'}
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-[#5d626b] dark:text-[#9ba1a6]">
+          <p className="mt-1 text-xs leading-relaxed text-muted ">
             {mode === 'login'
               ? 'Sign in to restore your synced library, taste profile, and reviews.'
               : 'Start a private workspace. Your library and lists begin empty and sync to your account.'}
@@ -281,7 +272,7 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
           {notice && (
             <p
               role="status"
-              className="mt-4 rounded-lg border border-[#d9a441]/35 bg-[#d9a441]/10 px-3 py-2 text-xs text-[#8a6412] dark:text-[#f0c46c]"
+              className="mt-4 rounded-lg border border-warning/35 bg-warning/10 px-3 py-2 text-xs text-warning "
             >
               {notice}
             </p>
@@ -297,8 +288,8 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
               onClick={() => switchMode('login')}
               className={`rounded-md py-1.5 text-xs font-medium transition-colors disabled:opacity-60 ${
                 mode === 'login'
-                  ? 'bg-white text-[#141518] shadow-sm dark:bg-[#20242e] dark:text-[#f5f3ee]'
-                  : 'text-[#5d626b] dark:text-[#9ba1a6]'
+                  ? 'bg-surface-raised text-ink shadow-sm  '
+                  : 'text-muted '
               }`}
             >
               Sign In
@@ -311,8 +302,8 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
                 onClick={() => switchMode('register')}
                 className={`rounded-md py-1.5 text-xs font-medium transition-colors disabled:opacity-60 ${
                   mode === 'register'
-                    ? 'bg-white text-[#141518] shadow-sm dark:bg-[#20242e] dark:text-[#f5f3ee]'
-                    : 'text-[#5d626b] dark:text-[#9ba1a6]'
+                    ? 'bg-surface-raised text-ink shadow-sm  '
+                    : 'text-muted '
                 }`}
               >
                 Create Account
@@ -325,7 +316,7 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
               <div>
                 <label
                   htmlFor="auth-name"
-                  className="block text-xs font-medium text-[#474c54] dark:text-[#b4b9c0]"
+                  className="block text-xs font-medium text-ink-soft "
                 >
                   Display name
                 </label>
@@ -338,7 +329,7 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
                   disabled={submitting}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Kenji Sato"
-                  className="mt-1 h-10 w-full rounded-lg border border-black/15 bg-white px-3 text-sm text-[#141518] disabled:opacity-60 dark:border-white/15 dark:bg-[#1b1f28] dark:text-[#f5f3ee]"
+                  className="mt-1 h-10 w-full rounded-lg border border-black/15 bg-surface-raised px-3 text-sm text-ink disabled:opacity-60 dark:border-white/15  "
                 />
               </div>
             )}
@@ -346,7 +337,7 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
             <div>
               <label
                 htmlFor="auth-email"
-                className="block text-xs font-medium text-[#474c54] dark:text-[#b4b9c0]"
+                className="block text-xs font-medium text-ink-soft "
               >
                 Email address
               </label>
@@ -365,15 +356,15 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
                 aria-describedby={mode === 'register' ? 'auth-email-hint' : undefined}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={APP_CONFIG.emailPlaceholder}
-                className="mt-1 h-10 w-full rounded-lg border border-black/15 bg-white px-3 text-sm text-[#141518] disabled:opacity-60 dark:border-white/15 dark:bg-[#1b1f28] dark:text-[#f5f3ee]"
+                className="mt-1 h-10 w-full rounded-lg border border-black/15 bg-surface-raised px-3 text-sm text-ink disabled:opacity-60 dark:border-white/15  "
               />
               {mode === 'register' && (
                 <p
                   id="auth-email-hint"
                   className={`mt-1 text-[11px] leading-relaxed ${
                     cleanEmail.length > 0 && !emailCheck.valid
-                      ? 'text-[#c8353a] dark:text-[#ff8c90]'
-                      : 'text-[#696f78] dark:text-[#868d96]'
+                      ? 'text-accent-fg '
+                      : 'text-faint '
                   }`}
                 >
                   {cleanEmail.length > 0 && !emailCheck.valid
@@ -386,7 +377,7 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
             <div>
               <label
                 htmlFor="auth-password"
-                className="block text-xs font-medium text-[#474c54] dark:text-[#b4b9c0]"
+                className="block text-xs font-medium text-ink-soft "
               >
                 Password
               </label>
@@ -401,7 +392,7 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
                 placeholder={
                   mode === 'register' ? `At least ${PASSWORD_MIN_LENGTH} characters` : 'Enter password'
                 }
-                className="mt-1 h-10 w-full rounded-lg border border-black/15 bg-white px-3 text-sm text-[#141518] disabled:opacity-60 dark:border-white/15 dark:bg-[#1b1f28] dark:text-[#f5f3ee]"
+                className="mt-1 h-10 w-full rounded-lg border border-black/15 bg-surface-raised px-3 text-sm text-ink disabled:opacity-60 dark:border-white/15  "
               />
               {mode === 'register' && (
                 <div className="mt-2 space-y-2">
@@ -414,15 +405,15 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
                         key={requirement.id}
                         className={`flex items-start gap-1.5 ${
                           requirement.met
-                            ? 'text-[#1a7f37] dark:text-[#56d364]'
-                            : 'text-[#696f78] dark:text-[#868d96]'
+                            ? 'text-success '
+                            : 'text-faint '
                         }`}
                       >
                         <span
                           aria-hidden="true"
                           className={`mt-0.5 flex h-3 w-3 shrink-0 items-center justify-center rounded-full border ${
                             requirement.met
-                              ? 'border-[#2ea043] bg-[#2ea043] text-white'
+                              ? 'border-success bg-success text-white'
                               : 'border-black/20 dark:border-white/25'
                           }`}
                         >
@@ -441,14 +432,14 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
                             className={`h-full flex-1 rounded-full ${
                               pwAssessment.score >= level
                                 ? pwAssessment.score >= 3
-                                  ? 'bg-[#2ea043]'
-                                  : 'bg-[#d9a441]'
+                                  ? 'bg-success'
+                                  : 'bg-warning'
                                 : 'bg-black/10 dark:bg-white/10'
                             }`}
                           />
                         ))}
                       </div>
-                      <p className="mt-1 text-[11px] text-[#5d626b] dark:text-[#9ba1a6]">
+                      <p className="mt-1 text-[11px] text-muted ">
                         {pwAssessment.feedback}
                       </p>
                     </div>
@@ -458,10 +449,10 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
             </div>
 
             {mode === 'register' && otpEnabled && otpStage === 'code' && (
-              <div className="rounded-lg border border-[#2ea043]/35 bg-[#2ea043]/10 px-3 py-3 dark:border-[#2ea043]/40">
+              <div className="rounded-lg border border-success/35 bg-success/10 px-3 py-3 ">
                 <label
                   htmlFor="auth-otp"
-                  className="block text-xs font-medium text-[#474c54] dark:text-[#b4b9c0]"
+                  className="block text-xs font-medium text-ink-soft "
                 >
                   Verification code
                 </label>
@@ -476,9 +467,9 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
                   disabled={submitting || requestingOtp}
                   onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="123456"
-                  className="mt-1 h-11 w-full rounded-lg border border-black/15 bg-white px-3 text-center font-mono text-lg tracking-[0.4em] text-[#141518] disabled:opacity-60 dark:border-white/15 dark:bg-[#1b1f28] dark:text-[#f5f3ee]"
+                  className="mt-1 h-11 w-full rounded-lg border border-black/15 bg-surface-raised px-3 text-center font-mono text-lg tracking-[0.4em] text-ink disabled:opacity-60 dark:border-white/15  "
                 />
-                <p className="mt-2 text-[11px] leading-relaxed text-[#5d626b] dark:text-[#9ba1a6]">
+                <p className="mt-2 text-[11px] leading-relaxed text-muted ">
                   We sent a 6-digit code to <strong>{cleanEmail}</strong>. It expires in 10 minutes.
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
@@ -486,7 +477,7 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
                     type="button"
                     onClick={handleRequestOtp}
                     disabled={requestingOtp || otpCooldownSec > 0 || submitting}
-                    className="font-medium text-[#e5484d] hover:underline disabled:no-underline disabled:opacity-50"
+                    className="font-medium text-accent hover:underline disabled:no-underline disabled:opacity-50"
                   >
                     {requestingOtp
                       ? 'Sending…'
@@ -502,7 +493,7 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
                       setError(null);
                     }}
                     disabled={submitting}
-                    className="text-[#696f78] hover:text-[#141518] dark:text-[#868d96] dark:hover:text-white"
+                    className="text-faint hover:text-ink  dark:hover:text-white"
                   >
                     Use a different email
                   </button>
@@ -513,7 +504,7 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
             {error && (
               <p
                 role="alert"
-                className="rounded-lg border border-[#e5484d]/35 bg-[#e5484d]/10 px-3 py-2 text-xs text-[#c8353a] dark:text-[#ff8c90]"
+                className="rounded-lg border border-accent/35 bg-accent/10 px-3 py-2 text-xs text-accent-fg "
               >
                 {error}
               </p>
@@ -522,7 +513,7 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
             <button
               type="submit"
               disabled={submitting || requestingOtp}
-              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#e5484d] text-sm font-semibold text-white transition-colors hover:bg-[#cf393e] disabled:opacity-60"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
             >
               {requestingOtp
                 ? 'Sending code…'
@@ -539,7 +530,7 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
             </button>
           </form>
 
-          <p className="mt-4 border-t border-black/10 pt-4 text-[11px] leading-relaxed text-[#696f78] dark:border-white/10 dark:text-[#868d96]">
+          <p className="mt-4 border-t border-black/10 pt-4 text-[11px] leading-relaxed text-faint dark:border-white/10 ">
             {mode === 'login'
               ? FEATURES_CONFIG.registrationEnabled
                 ? `New to ${APP_CONFIG.name}? Switch to Create Account above to start a private workspace.`
@@ -549,7 +540,7 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
         </section>
       </main>
 
-      <footer className="relative z-10 border-t border-black/8 py-5 text-center text-[11px] text-[#696f78] dark:border-white/8 dark:text-[#868d96]">
+      <footer className="relative z-10 border-t border-black/8 py-5 text-center text-[11px] text-faint dark:border-white/8 ">
         {APP_CONFIG.name} · {APP_CONFIG.tagline} · {APP_CONFIG.copyrightYear}
       </footer>
     </div>

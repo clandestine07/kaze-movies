@@ -160,10 +160,10 @@ export function BrowseView({
   return (
     <div className="mx-auto max-w-[1320px] px-4 pb-12 pt-8 sm:px-6 lg:px-8">
       <div className="flex flex-col gap-2 border-b border-black/10 pb-6 dark:border-white/10">
-        <h1 className="font-display text-3xl font-bold tracking-tight text-[#141518] dark:text-[#f5f3ee]">
+        <h1 className="font-display text-3xl font-bold tracking-tight text-ink ">
           Browse Catalog
         </h1>
-        <p className="text-sm text-[#5d626b] dark:text-[#9ba1a6]">
+        <p className="text-sm text-muted ">
           Search our curated editorial collection or toggle live TMDB search via our secured server proxy.
         </p>
       </div>
@@ -175,7 +175,7 @@ export function BrowseView({
             Search movie by title, production company, genre, or theme
           </label>
           <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#696f78] dark:text-[#868d96]"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-faint "
             aria-hidden="true"
           />
           <input
@@ -188,7 +188,7 @@ export function BrowseView({
                 ? 'Search live TMDB index (e.g. Dune, Parasite)...'
                 : 'Search title, production company, director, or theme...'
             }
-            className="h-11 w-full rounded-lg border border-black/12 bg-white pl-10 pr-4 text-sm text-[#141518] placeholder:text-[#7c828b] focus:border-[#e5484d] dark:border-white/12 dark:bg-[#13151b] dark:text-[#f5f3ee]"
+            className="h-11 w-full rounded-lg border border-black/12 bg-surface pl-10 pr-4 text-sm text-ink placeholder:text-faint focus:border-accent dark:border-white/12  "
           />
         </div>
 
@@ -199,11 +199,11 @@ export function BrowseView({
             aria-pressed={useLiveApi}
             className={`inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-xs font-medium transition-colors whitespace-nowrap ${
               useLiveApi
-                ? 'border-[#e5484d] bg-[#e5484d]/12 text-[#c8353a] dark:text-[#ff7b7f]'
-                : 'border-black/12 bg-white text-[#474c54] hover:bg-black/5 dark:border-white/12 dark:bg-[#13151b] dark:text-[#b4b9c0]'
+                ? 'border-accent bg-accent/12 text-accent-fg '
+                : 'border-black/12 bg-surface text-ink-soft hover:bg-black/5 dark:border-white/12  '
             }`}
           >
-            <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+            <Globe className="h-4 w-4" aria-hidden="true" />
             {useLiveApi ? 'Live API: On' : 'Live API search'}
           </button>
 
@@ -211,9 +211,9 @@ export function BrowseView({
             type="button"
             onClick={() => setFiltersOpen((prev) => !prev)}
             aria-expanded={filtersOpen}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-black/12 bg-white px-3 text-xs font-medium text-[#141518] transition-colors hover:bg-black/5 dark:border-white/12 dark:bg-[#13151b] dark:text-[#f5f3ee] dark:hover:bg-white/6 whitespace-nowrap"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-black/12 bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-black/5 dark:border-white/12   dark:hover:bg-white/6 whitespace-nowrap"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             Filters
           </button>
 
@@ -224,7 +224,7 @@ export function BrowseView({
             id="browse-sort"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortOption)}
-            className="h-10 rounded-lg border border-black/12 bg-white px-3 text-xs font-medium text-[#141518] dark:border-white/12 dark:bg-[#13151b] dark:text-[#f5f3ee]"
+            className="h-10 rounded-lg border border-black/12 bg-surface px-3 text-xs font-medium text-ink dark:border-white/12  "
           >
             <option value="score">Highest rated</option>
             <option value="popularity">Most popular</option>
@@ -232,7 +232,7 @@ export function BrowseView({
             <option value="shortest">Shortest watch</option>
           </select>
 
-          <div className="flex items-center rounded-lg border border-black/12 bg-white p-0.5 dark:border-white/12 dark:bg-[#13151b]">
+          <div className="flex items-center rounded-lg border border-black/12 bg-surface p-0.5 dark:border-white/12 ">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
@@ -240,8 +240,8 @@ export function BrowseView({
               aria-pressed={viewMode === 'grid'}
               className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
                 viewMode === 'grid'
-                  ? 'bg-[#e5484d] text-white'
-                  : 'text-[#5d626b] dark:text-[#9ba1a6]'
+                  ? 'bg-accent text-white'
+                  : 'text-muted '
               }`}
             >
               <LayoutGrid className="h-4 w-4" />
@@ -253,8 +253,8 @@ export function BrowseView({
               aria-pressed={viewMode === 'list'}
               className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
                 viewMode === 'list'
-                  ? 'bg-[#e5484d] text-white'
-                  : 'text-[#5d626b] dark:text-[#9ba1a6]'
+                  ? 'bg-accent text-white'
+                  : 'text-muted '
               }`}
             >
               <List className="h-4 w-4" />
@@ -265,17 +265,17 @@ export function BrowseView({
 
       {/* Collapsible Multi-Facet Filter Bar */}
       {filtersOpen && (
-        <div className="mt-4 rounded-xl border border-black/10 bg-white/80 p-5 dark:border-white/10 dark:bg-[#111318]">
+        <div className="mt-4 rounded-xl border border-black/10 bg-surface/80 p-5 dark:border-white/10 ">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
             <div>
-              <label htmlFor="filter-length" className="block text-xs font-medium text-[#5d626b] dark:text-[#9ba1a6]">
+              <label htmlFor="filter-length" className="block text-xs font-medium text-muted ">
                 Runtime
               </label>
               <select
                 id="filter-length"
                 value={lengthFilter}
                 onChange={(e) => setLengthFilter(e.target.value as LengthFilter)}
-                className="mt-1.5 h-10 w-full rounded-lg border border-black/12 bg-white px-3 text-xs text-[#141518] dark:border-white/12 dark:bg-[#171a22] dark:text-[#f5f3ee]"
+                className="mt-1.5 h-10 w-full rounded-lg border border-black/12 bg-surface-raised px-3 text-xs text-ink dark:border-white/12  "
               >
                 <option value="all">Any runtime</option>
                 <option value="short">Short (under 100 min)</option>
@@ -285,14 +285,14 @@ export function BrowseView({
             </div>
 
             <div>
-              <label htmlFor="filter-studio" className="block text-xs font-medium text-[#5d626b] dark:text-[#9ba1a6]">
+              <label htmlFor="filter-studio" className="block text-xs font-medium text-muted ">
                 Production company
               </label>
               <select
                 id="filter-studio"
                 value={studio}
                 onChange={(e) => setStudio(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-lg border border-black/12 bg-white px-3 text-xs text-[#141518] dark:border-white/12 dark:bg-[#171a22] dark:text-[#f5f3ee]"
+                className="mt-1.5 h-10 w-full rounded-lg border border-black/12 bg-surface-raised px-3 text-xs text-ink dark:border-white/12  "
               >
                 <option value="all">All production companies</option>
                 {ALL_PRODUCTION_COMPANIES.map((st) => (
@@ -304,9 +304,9 @@ export function BrowseView({
             </div>
 
             <div>
-              <label htmlFor="filter-score" className="flex items-center justify-between text-xs font-medium text-[#5d626b] dark:text-[#9ba1a6]">
+              <label htmlFor="filter-score" className="flex items-center justify-between text-xs font-medium text-muted ">
                 <span>Minimum rating</span>
-                <span className="font-mono tabular-nums text-[#141518] dark:text-[#f5f3ee]">
+                <span className="font-mono tabular-nums text-ink ">
                   {minScore === 0 ? 'Any' : `${minScore.toFixed(1)}+`}
                 </span>
               </label>
@@ -324,7 +324,7 @@ export function BrowseView({
           </div>
 
           <div className="mt-5 border-t border-black/8 pt-4 dark:border-white/8">
-            <p className="mb-2.5 text-xs font-medium text-[#5d626b] dark:text-[#9ba1a6]">
+            <p className="mb-2.5 text-xs font-medium text-muted ">
               Genres (match all selected)
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -338,8 +338,8 @@ export function BrowseView({
                     onClick={() => toggleGenre(genre)}
                     className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                       active
-                        ? 'border-[#e5484d] bg-[#e5484d] text-white'
-                        : 'border-black/10 text-[#474c54] hover:border-black/25 dark:border-white/10 dark:text-[#b4b9c0] dark:hover:border-white/25'
+                        ? 'border-accent bg-accent text-white'
+                        : 'border-black/10 text-ink-soft hover:border-black/25 dark:border-white/10  dark:hover:border-white/25'
                     }`}
                   >
                     {genre}
@@ -352,7 +352,7 @@ export function BrowseView({
       )}
 
       {/* Results Header */}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-xs text-[#5d626b] dark:text-[#9ba1a6]">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-xs text-muted ">
         <div className="flex items-center gap-2 font-mono tabular-nums">
           <span>
             {isSearchingLive ? 'Searching live catalog...' : `${filtered.length} titles`}
@@ -375,16 +375,16 @@ export function BrowseView({
           <button
             type="button"
             onClick={clearFilters}
-            className="inline-flex items-center gap-1 font-medium text-[#e5484d] hover:underline"
+            className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
           >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
             Clear all filters
           </button>
         )}
       </div>
 
       {liveError && (
-        <p className="mt-3 rounded-lg border border-[#e5484d]/30 bg-[#e5484d]/10 px-4 py-2.5 text-xs text-[#c8353a] dark:text-[#ff8a8e]">
+        <p className="mt-3 rounded-lg border border-accent/30 bg-accent/10 px-4 py-2.5 text-xs text-accent-fg ">
           {liveError}
         </p>
       )}
@@ -402,16 +402,16 @@ export function BrowseView({
         </div>
       ) : filtered.length === 0 ? (
         <div className="mt-10 rounded-xl border border-dashed border-black/15 px-6 py-16 text-center dark:border-white/15">
-          <h2 className="font-display text-xl font-semibold text-[#141518] dark:text-[#f5f3ee]">
+          <h2 className="font-display text-xl font-semibold text-ink ">
             No titles match these filters
           </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-[#5d626b] dark:text-[#9ba1a6]">
+          <p className="mx-auto mt-2 max-w-md text-sm text-muted ">
             Try broadening your genre selection, lowering the minimum rating, or toggling Live API search for obscure titles.
           </p>
           <button
             type="button"
             onClick={clearFilters}
-            className="mt-6 inline-flex h-10 items-center rounded-lg bg-[#e5484d] px-4 text-xs font-semibold text-white hover:bg-[#cf393e]"
+            className="mt-6 inline-flex h-10 items-center rounded-lg bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hover"
           >
             Reset all filters
           </button>
@@ -429,7 +429,7 @@ export function BrowseView({
           ))}
         </div>
       ) : (
-        <div className="mt-6 divide-y divide-black/8 rounded-xl border border-black/10 bg-white dark:divide-white/8 dark:border-white/10 dark:bg-[#111318]">
+        <div className="mt-6 divide-y divide-black/8 rounded-xl border border-black/10 bg-surface dark:divide-white/8 dark:border-white/10 ">
           {filtered.map((movie) => {
             const isSaved = Boolean(library[movie.id]);
             return (
@@ -449,19 +449,19 @@ export function BrowseView({
                   <button
                     type="button"
                     onClick={() => onSelectMovie(movie)}
-                    className="text-left font-display text-base font-semibold text-[#141518] hover:text-[#e5484d] dark:text-[#f5f3ee] truncate block max-w-full"
+                    className="text-left font-display text-base font-semibold text-ink hover:text-accent  truncate block max-w-full"
                   >
                     {movie.title}
                   </button>
-                  <p className="mt-0.5 text-xs text-[#5d626b] dark:text-[#9ba1a6] font-mono tabular-nums">
+                  <p className="mt-0.5 text-xs text-muted  font-mono tabular-nums">
                     {movie.year} · {movie.runtimeMin > 0 ? `${movie.runtimeMin} min` : 'Film'} · {movie.production}
                   </p>
-                  <p className="mt-1 text-xs text-[#696f78] dark:text-[#868d96] line-clamp-1">
+                  <p className="mt-1 text-xs text-faint  line-clamp-1">
                     {movie.genres.join(' · ')} — {movie.overview}
                   </p>
                 </div>
-                <div className="hidden sm:flex items-center gap-1 font-mono text-sm tabular-nums text-[#141518] dark:text-[#f5f3ee] shrink-0">
-                  <Star className="h-3.5 w-3.5 fill-[#d9a441] text-[#d9a441]" aria-hidden="true" />
+                <div className="hidden sm:flex items-center gap-1 font-mono text-sm tabular-nums text-ink  shrink-0">
+                  <Star className="h-3.5 w-3.5 fill-accent text-accent" aria-hidden="true" />
                   {movie.score.toFixed(1)}
                 </div>
                 <button
@@ -470,8 +470,8 @@ export function BrowseView({
                   aria-label={isSaved ? `Remove ${movie.title}` : `Save ${movie.title}`}
                   className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors ${
                     isSaved
-                      ? 'border-[#e5484d] bg-[#e5484d] text-white'
-                      : 'border-black/15 text-[#474c54] hover:bg-black/5 dark:border-white/15 dark:text-[#b4b9c0] dark:hover:bg-white/6'
+                      ? 'border-accent bg-accent text-white'
+                      : 'border-black/15 text-ink-soft hover:bg-black/5 dark:border-white/15  dark:hover:bg-white/6'
                   }`}
                 >
                   {isSaved ? <Check className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}

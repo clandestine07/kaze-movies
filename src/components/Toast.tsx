@@ -15,9 +15,9 @@ export function Toast({ toast, onDismiss }: ToastProps) {
   if (!toast) return null;
   const accent =
     toast.tone === 'error'
-      ? 'border-[#e5484d]/50'
+      ? 'border-accent/50'
       : toast.tone === 'success'
-        ? 'border-[#2ea043]/50'
+        ? 'border-success/50'
         : 'border-black/15 dark:border-white/15';
 
   return (
@@ -27,13 +27,13 @@ export function Toast({ toast, onDismiss }: ToastProps) {
       className="fixed bottom-5 right-5 z-50 modal-panel-in"
     >
       <div
-        className={`flex max-w-sm items-center gap-3 rounded-lg border bg-white px-4 py-3 text-xs font-medium text-[#141518] shadow-xl dark:bg-[#161920] dark:text-[#f5f3ee] ${accent}`}
+        className={`flex max-w-sm items-center gap-3 rounded-lg border bg-surface px-4 py-3 text-xs font-medium text-ink shadow-xl   ${accent}`}
       >
         {toast.tone === 'success' ? (
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2ea043]" aria-hidden="true" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
         ) : (
           <Info
-            className={`h-4 w-4 shrink-0 ${toast.tone === 'error' ? 'text-[#e5484d]' : 'text-[#9ba1a6]'}`}
+            className={`h-4 w-4 shrink-0 ${toast.tone === 'error' ? 'text-accent' : 'text-muted'}`}
             aria-hidden="true"
           />
         )}
@@ -42,9 +42,9 @@ export function Toast({ toast, onDismiss }: ToastProps) {
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss notification"
-          className="ml-1 rounded p-0.5 text-[#5d626b] hover:text-[#141518] dark:text-[#9ba1a6] dark:hover:text-[#f5f3ee]"
+          className="ml-1 rounded p-0.5 text-muted hover:text-ink "
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="h-4 w-4" />
         </button>
       </div>
     </div>
