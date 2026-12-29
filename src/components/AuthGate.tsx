@@ -184,15 +184,6 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-bg text-ink  ">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-accent/12 blur-3xl "
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-40 -right-24 h-[28rem] w-[28rem] rounded-full bg-warning/12 blur-3xl "
-      />
-
       <header className="relative z-10 mx-auto flex w-full max-w-[1200px] items-center justify-between px-4 py-6 sm:px-6 lg:px-8">
         <span className="font-display text-xl font-bold tracking-tight text-ink ">
           {APP_CONFIG.name}
