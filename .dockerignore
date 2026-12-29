@@ -1,0 +1,14 @@
+.git
+.superpowers
+node_modules
+dist
+coverage
+.env*
+.neon
+*.log
+.pgdata
+docs
+README.md
+DECISION.md
+FLOW.md
+docker-compose.yml

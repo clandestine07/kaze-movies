@@ -1,0 +1,12 @@
+version: "1"
+
+services:
+  - type: web
+    name: kaze-movies
+    runtime: docker
+    repo: https://github.com/clandestine07/kaze-movies
+    branch: main
+    region: singapore
+    plan: free
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
