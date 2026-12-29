@@ -20,15 +20,8 @@ free time and viewing history.
 - [Repository structure](#repository-structure)
 - [Quick start](#quick-start)
 - [Configuration](#configuration)
-- [Database](#database)
-- [API reference](#api-reference)
-- [Available scripts](#available-scripts)
 - [Testing](#testing)
-- [Deployment (Render + Neon)](#deployment-render--neon)
 - [Security model](#security-model)
-- [Troubleshooting](#troubleshooting)
-- [Project docs](#project-docs)
-- [Roadmap](#roadmap)
 
 ---
 
