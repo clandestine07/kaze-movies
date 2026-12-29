@@ -185,10 +185,10 @@ export function LibraryView({
     <div className="mx-auto max-w-[1320px] px-4 pb-12 pt-8 sm:px-6 lg:px-8">
       <div className="flex flex-col gap-4 border-b border-black/10 pb-6 dark:border-white/10 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-[#141518] dark:text-[#f5f3ee]">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink ">
             My Library
           </h1>
-          <p className="mt-1 text-sm text-[#5d626b] dark:text-[#9ba1a6]">
+          <p className="mt-1 text-sm text-muted ">
             Track watched movies, rate titles, curate themed lists, and back up your data securely.
           </p>
         </div>
@@ -197,7 +197,7 @@ export function LibraryView({
           <button
             type="button"
             onClick={handleExportJson}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-black/12 bg-white px-3 text-xs font-medium text-[#141518] hover:bg-black/5 dark:border-white/12 dark:bg-[#13151b] dark:text-[#f5f3ee] dark:hover:bg-white/6 whitespace-nowrap"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-black/12 bg-surface px-3 text-xs font-medium text-ink hover:bg-black/5 dark:border-white/12   dark:hover:bg-white/6 whitespace-nowrap"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             Export JSON
@@ -205,7 +205,7 @@ export function LibraryView({
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-black/12 bg-white px-3 text-xs font-medium text-[#141518] hover:bg-black/5 dark:border-white/12 dark:bg-[#13151b] dark:text-[#f5f3ee] dark:hover:bg-white/6 whitespace-nowrap"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-black/12 bg-surface px-3 text-xs font-medium text-ink hover:bg-black/5 dark:border-white/12   dark:hover:bg-white/6 whitespace-nowrap"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             Export CSV
@@ -213,7 +213,7 @@ export function LibraryView({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-black/12 bg-white px-3 text-xs font-medium text-[#141518] hover:bg-black/5 dark:border-white/12 dark:bg-[#13151b] dark:text-[#f5f3ee] dark:hover:bg-white/6 whitespace-nowrap"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-black/12 bg-surface px-3 text-xs font-medium text-ink hover:bg-black/5 dark:border-white/12   dark:hover:bg-white/6 whitespace-nowrap"
           >
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
             Import JSON
@@ -246,8 +246,8 @@ export function LibraryView({
               onClick={() => setActiveTab(tab.id)}
               className={`rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 active
-                  ? 'bg-[#e5484d] text-white'
-                  : 'text-[#5d626b] hover:text-[#141518] dark:text-[#9ba1a6] dark:hover:text-[#f5f3ee]'
+                  ? 'bg-accent text-white'
+                  : 'text-muted hover:text-ink '
               }`}
             >
               {tab.label} <span className="ml-1 font-mono tabular-nums opacity-80">{tab.count}</span>
@@ -261,17 +261,17 @@ export function LibraryView({
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
           <form
             onSubmit={handleCreateListSubmit}
-            className="rounded-xl border border-black/10 bg-white p-6 dark:border-white/10 dark:bg-[#111318] lg:col-span-4 self-start"
+            className="rounded-xl border border-black/10 bg-surface p-6 dark:border-white/10  lg:col-span-4 self-start"
           >
             <div className="flex items-center gap-2">
-              <FolderPlus className="h-4 w-4 text-[#e5484d]" aria-hidden="true" />
-              <h2 className="font-display text-lg font-bold text-[#141518] dark:text-[#f5f3ee]">
+              <FolderPlus className="h-4 w-4 text-accent" aria-hidden="true" />
+              <h2 className="font-display text-lg font-bold text-ink ">
                 Create Custom List
               </h2>
             </div>
             <div className="mt-4 space-y-3">
               <div>
-                <label htmlFor="new-list-name" className="block text-xs font-medium text-[#5d626b] dark:text-[#9ba1a6]">
+                <label htmlFor="new-list-name" className="block text-xs font-medium text-muted ">
                   List title
                 </label>
                 <input
@@ -281,11 +281,11 @@ export function LibraryView({
                   value={newListName}
                   onChange={(e) => setNewListName(e.target.value)}
                   placeholder="e.g. Cozy Sunday Watches"
-                  className="mt-1 h-10 w-full rounded-lg border border-black/12 bg-white px-3 text-sm text-[#141518] dark:border-white/12 dark:bg-[#171a22] dark:text-[#f5f3ee]"
+                  className="mt-1 h-10 w-full rounded-lg border border-black/12 bg-surface-raised px-3 text-sm text-ink dark:border-white/12  "
                 />
               </div>
               <div>
-                <label htmlFor="new-list-desc" className="block text-xs font-medium text-[#5d626b] dark:text-[#9ba1a6]">
+                <label htmlFor="new-list-desc" className="block text-xs font-medium text-muted ">
                   Short description
                 </label>
                 <textarea
@@ -295,13 +295,13 @@ export function LibraryView({
                   value={newListDesc}
                   onChange={(e) => setNewListDesc(e.target.value)}
                   placeholder="Optional theme or curation note"
-                  className="mt-1 w-full rounded-lg border border-black/12 bg-white px-3 py-2 text-sm text-[#141518] dark:border-white/12 dark:bg-[#171a22] dark:text-[#f5f3ee]"
+                  className="mt-1 w-full rounded-lg border border-black/12 bg-surface-raised px-3 py-2 text-sm text-ink dark:border-white/12  "
                 />
               </div>
-              {listError && <p className="text-xs text-[#e5484d]">{listError}</p>}
+              {listError && <p className="text-xs text-accent">{listError}</p>}
               <button
                 type="submit"
-                className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-[#e5484d] text-xs font-semibold text-white hover:bg-[#cf393e]"
+                className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-accent text-xs font-semibold text-white hover:bg-accent-hover"
               >
                 Create list
               </button>
@@ -311,10 +311,10 @@ export function LibraryView({
           <div className="space-y-4 lg:col-span-8">
             {customLists.length === 0 ? (
               <div className="rounded-xl border border-dashed border-black/15 p-12 text-center dark:border-white/15">
-                <p className="font-display text-lg font-semibold text-[#141518] dark:text-[#f5f3ee]">
+                <p className="font-display text-lg font-semibold text-ink ">
                   No custom lists yet
                 </p>
-                <p className="mt-1 text-sm text-[#5d626b] dark:text-[#9ba1a6]">
+                <p className="mt-1 text-sm text-muted ">
                   Create a themed list on the left and add titles from any movie detail page.
                 </p>
               </div>
@@ -322,14 +322,14 @@ export function LibraryView({
               customLists.map((list) => (
                 <div
                   key={list.id}
-                  className="rounded-xl border border-black/10 bg-white p-5 dark:border-white/10 dark:bg-[#111318]"
+                  className="rounded-xl border border-black/10 bg-surface p-5 dark:border-white/10 "
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <h3 className="font-display text-xl font-bold text-[#141518] dark:text-[#f5f3ee]">
+                      <h3 className="font-display text-xl font-bold text-ink ">
                         {list.name}
                       </h3>
-                      <p className="mt-0.5 text-xs text-[#5d626b] dark:text-[#9ba1a6]">
+                      <p className="mt-0.5 text-xs text-muted ">
                         {list.description || 'Curated personal shelf'} ·{' '}
                         <span className="font-mono tabular-nums">{list.movieIds.length} titles</span>
                       </p>
@@ -338,7 +338,7 @@ export function LibraryView({
                       type="button"
                       onClick={() => onDeleteList(list.id)}
                       aria-label={`Delete list ${list.name}`}
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-[#696f78] hover:bg-[#e5484d]/10 hover:text-[#e5484d]"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-faint hover:bg-accent/10 hover:text-accent"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -356,7 +356,7 @@ export function LibraryView({
                             <button
                               type="button"
                               onClick={() => onSelectMovie(movie)}
-                              className="font-medium text-[#141518] hover:text-[#e5484d] dark:text-[#f5f3ee]"
+                              className="font-medium text-ink hover:text-accent "
                             >
                               {movie.title}
                             </button>
@@ -364,7 +364,7 @@ export function LibraryView({
                               type="button"
                               onClick={() => onRemoveFromList(list.id, id)}
                               aria-label={`Remove ${movie.title} from ${list.name}`}
-                              className="text-[#696f78] hover:text-[#e5484d]"
+                              className="text-faint hover:text-accent"
                             >
                               ×
                             </button>
@@ -373,7 +373,7 @@ export function LibraryView({
                       })}
                     </div>
                   ) : (
-                    <p className="mt-3 text-xs text-[#696f78] dark:text-[#868d96]">
+                    <p className="mt-3 text-xs text-faint ">
                       Open any movie detail modal to add titles to this list.
                     </p>
                   )}
@@ -384,16 +384,16 @@ export function LibraryView({
         </div>
       ) : visibleEntries.length === 0 ? (
         <div className="mt-10 rounded-xl border border-dashed border-black/15 px-6 py-16 text-center dark:border-white/15">
-          <h2 className="font-display text-xl font-semibold text-[#141518] dark:text-[#f5f3ee]">
+          <h2 className="font-display text-xl font-semibold text-ink ">
             Nothing here yet
           </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-[#5d626b] dark:text-[#9ba1a6]">
+          <p className="mx-auto mt-2 max-w-md text-sm text-muted ">
             Discover recommendations tuned to your taste or browse the catalog to start tracking titles here.
           </p>
           <button
             type="button"
             onClick={() => onNavigate('discover')}
-            className="mt-6 inline-flex h-10 items-center rounded-lg bg-[#e5484d] px-4 text-xs font-semibold text-white hover:bg-[#cf393e]"
+            className="mt-6 inline-flex h-10 items-center rounded-lg bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hover"
           >
             Discover titles
           </button>
@@ -407,7 +407,7 @@ export function LibraryView({
             return (
               <div
                 key={entry.movieId}
-                className="flex flex-col gap-4 rounded-xl border border-black/10 bg-white p-4 dark:border-white/10 dark:bg-[#111318] sm:flex-row sm:items-center"
+                className="flex flex-col gap-4 rounded-xl border border-black/10 bg-surface p-4 dark:border-white/10  sm:flex-row sm:items-center"
               >
                 <div className="flex flex-1 items-center gap-4 min-w-0">
                   <button
@@ -422,11 +422,11 @@ export function LibraryView({
                     <button
                       type="button"
                       onClick={() => onSelectMovie(movie)}
-                      className="text-left font-display text-base font-bold text-[#141518] hover:text-[#e5484d] dark:text-[#f5f3ee] truncate block max-w-full"
+                      className="text-left font-display text-base font-bold text-ink hover:text-accent  truncate block max-w-full"
                     >
                       {movie.title}
                     </button>
-                    <p className="mt-0.5 font-mono text-xs tabular-nums text-[#5d626b] dark:text-[#9ba1a6]">
+                    <p className="mt-0.5 font-mono text-xs tabular-nums text-muted ">
                       {movie.year} · {movie.runtimeMin > 0 ? `${movie.runtimeMin} min` : 'Film'} · {movie.production} · ★ {movie.score.toFixed(1)}
                     </p>
                   </div>
@@ -445,7 +445,7 @@ export function LibraryView({
                         status: nextStatus,
                       });
                     }}
-                    className="h-9 rounded-md border border-black/12 bg-white px-2.5 text-xs text-[#141518] dark:border-white/12 dark:bg-[#171a22] dark:text-[#f5f3ee]"
+                    className="h-9 rounded-md border border-black/12 bg-surface-raised px-2.5 text-xs text-ink dark:border-white/12  "
                   >
                     {Object.entries(STATUS_LABELS).map(([k, label]) => (
                       <option key={k} value={k}>
@@ -458,7 +458,7 @@ export function LibraryView({
                     Rating for {movie.title}
                   </label>
                   <div className="inline-flex h-9 items-center gap-1 rounded-md border border-black/12 px-2 dark:border-white/12">
-                    <Star className="h-3 w-3 fill-[#d9a441] text-[#d9a441]" aria-hidden="true" />
+                    <Star className="h-3 w-3 fill-accent text-accent" aria-hidden="true" />
                     <select
                       id={`rating-${entry.movieId}`}
                       value={entry.rating ?? ''}
@@ -467,7 +467,7 @@ export function LibraryView({
                           rating: e.target.value ? Number(e.target.value) : null,
                         })
                       }
-                      className="bg-transparent font-mono text-xs tabular-nums text-[#141518] dark:text-[#f5f3ee]"
+                      className="bg-transparent font-mono text-xs tabular-nums text-ink "
                     >
                       <option value="">Rate</option>
                       {Array.from(
@@ -486,7 +486,7 @@ export function LibraryView({
                       type="button"
                       onClick={() => setBriefingMovie(movie)}
                       aria-label={`Movie briefing for ${movie.title}`}
-                      className="inline-flex h-9 items-center gap-1 rounded-md border border-black/12 px-2.5 text-xs font-medium text-[#474c54] hover:border-[#e5484d] hover:text-[#e5484d] dark:border-white/12 dark:text-[#b4b9c0]"
+                      className="inline-flex h-9 items-center gap-1 rounded-md border border-black/12 px-2.5 text-xs font-medium text-ink-soft hover:border-accent hover:text-accent dark:border-white/12 "
                     >
                       <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                       Briefing
@@ -499,8 +499,8 @@ export function LibraryView({
                     aria-label={`Toggle favorite for ${movie.title}`}
                     className={`flex h-9 w-9 items-center justify-center rounded-md border transition-colors ${
                       entry.favorite
-                        ? 'border-[#e5484d] text-[#e5484d] bg-[#e5484d]/10'
-                        : 'border-black/12 text-[#696f78] hover:text-[#141518] dark:border-white/12 dark:text-[#9ba1a6]'
+                        ? 'border-accent text-accent bg-accent/10'
+                        : 'border-black/12 text-faint hover:text-ink dark:border-white/12 '
                     }`}
                   >
                     <Heart className={`h-4 w-4 ${entry.favorite ? 'fill-current' : ''}`} />
@@ -510,7 +510,7 @@ export function LibraryView({
                     type="button"
                     onClick={() => onRemoveEntry(entry.movieId)}
                     aria-label={`Remove ${movie.title} from library`}
-                    className="flex h-9 w-9 items-center justify-center rounded-md border border-black/12 text-[#696f78] hover:border-[#e5484d]/40 hover:text-[#e5484d] dark:border-white/12 dark:text-[#9ba1a6]"
+                    className="flex h-9 w-9 items-center justify-center rounded-md border border-black/12 text-faint hover:border-accent/40 hover:text-accent dark:border-white/12 "
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
