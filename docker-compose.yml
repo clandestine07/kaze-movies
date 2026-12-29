@@ -17,6 +17,17 @@ services:
       timeout: 5s
       retries: 10
 
+  app:
+    build: .
+    container_name: kaze-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://kaze:kaze_dev_password@postgres:5432/kaze
+    ports:
+      - "3000:3000"
+
   # Optional dedicated database for `npm run test:integration`.
   # Created on first boot by the official Postgres entrypoint.
   postgres-test:
