@@ -9,12 +9,48 @@ interface PosterArtProps {
   compact?: boolean;
   /** Background-only rendering: solid surface, no fallback text (use when an overlay provides its own title). */
   decorative?: boolean;
+  /** Overrides the variant default (poster=lazy, hero/banner=eager). Use lazy for below-the-fold hero-variant art. */
+  loading?: 'lazy' | 'eager';
   className?: string;
 }
 
-export function PosterArt({ movie, variant = 'poster', compact = false, decorative = false, className = '' }: PosterArtProps) {
+const TMDB_SIZE_SEGMENT = /\/w\d+\//;
+
+/** Derives responsive TMDB candidates from a sized image URL (e.g. /w500/ -> /w185/, /w342/). Non-TMDB URLs pass through unchanged. */
+function responsiveImage(
+  src: string,
+  widths: number[],
+  defaultWidth: number,
+  sizes: string,
+): { src: string; srcSet?: string; sizes?: string } {
+  if (!TMDB_SIZE_SEGMENT.test(src)) return { src };
+  const urlFor = (w: number) => src.replace(TMDB_SIZE_SEGMENT, `/w${w}/`);
+  return {
+    src: urlFor(defaultWidth),
+    srcSet: widths.map((w) => `${urlFor(w)} ${w}w`).join(', '),
+    sizes,
+  };
+}
+
+export function PosterArt({ movie, variant = 'poster', compact = false, decorative = false, loading, className = '' }: PosterArtProps) {
   const rawUrl = variant === 'hero' || variant === 'banner' ? movie.backdropImage || movie.posterImage : movie.posterImage;
   const safeSrc = sanitizeExternalUrl(rawUrl);
+  const isHeroLike = variant === 'hero' || variant === 'banner';
+  const imgLoading = loading ?? (variant === 'poster' ? 'lazy' : 'eager');
+  const responsive = safeSrc
+    ? responsiveImage(
+        safeSrc,
+        isHeroLike ? [780, 1280] : [185, 342, 500],
+        isHeroLike ? 780 : 342,
+        compact
+          ? '56px'
+          : isHeroLike
+            ? variant === 'banner'
+              ? '(max-width: 767px) 100vw, 896px'
+              : '(max-width: 1023px) 100vw, 760px'
+            : '(max-width: 639px) 45vw, (max-width: 1023px) 30vw, 250px',
+      )
+    : { src: '' };
   const [imgFailed, setImgFailed] = useState(false);
 
   // A reused PosterArt instance (spotlight rotation, similar-title switching)
@@ -26,12 +62,14 @@ export function PosterArt({ movie, variant = 'poster', compact = false, decorati
   if (safeSrc && !imgFailed) {
     return (
       <img
-        src={safeSrc}
+        src={responsive.src}
+        srcSet={responsive.srcSet}
+        sizes={responsive.sizes}
         alt={`${movie.title} artwork`}
         referrerPolicy="no-referrer"
-        loading={variant === 'poster' ? 'lazy' : 'eager'}
+        loading={imgLoading}
         decoding="async"
-        fetchPriority={variant === 'poster' ? 'auto' : 'high'}
+        fetchPriority={imgLoading === 'lazy' ? 'auto' : 'high'}
         onError={() => setImgFailed(true)}
         className={`h-full w-full object-cover ${className}`}
       />

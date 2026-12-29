@@ -357,6 +357,7 @@ export function DiscoverView({
                       movie={{ ...firstMovie, backdropImage: col.coverImage ?? firstMovie.backdropImage, posterImage: col.coverImage ?? firstMovie.posterImage }}
                       variant="hero"
                       decorative
+                      loading="lazy"
                     />
                   </div>
                 )}
