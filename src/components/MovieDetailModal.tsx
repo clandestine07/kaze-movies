@@ -137,7 +137,6 @@ export function MovieDetailModal({
         {/* Banner Header */}
         <div className="relative h-60 w-full overflow-hidden sm:h-72">
           <PosterArt movie={movie} variant="banner" decorative />
-          <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/45 to-black/25" />
           <button
             type="button"
             onClick={onClose}
@@ -147,7 +146,7 @@ export function MovieDetailModal({
             <X className="h-5 w-5" />
           </button>
 
-          <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
+          <div className="absolute inset-x-0 bottom-0 bg-black/70 p-6 sm:p-8">
             <p className="font-mono text-xs tabular-nums text-white/80">
               {movie.year} · {movie.runtimeMin > 0 ? `${movie.runtimeMin} min` : 'Film'} · {movie.production}
             </p>

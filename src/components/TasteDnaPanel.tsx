@@ -133,7 +133,7 @@ export function TasteDnaPanel({ library }: TasteDnaPanelProps) {
   }
 
   return (
-    <div className="rounded-xl border border-accent/30 bg-gradient-to-br from-accent/10 via-surface to-surface p-6   ">
+    <div className="rounded-xl border border-accent/30 bg-surface p-6   ">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Dna className="h-5 w-5 text-accent" aria-hidden="true" />

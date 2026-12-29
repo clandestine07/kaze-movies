@@ -33,9 +33,6 @@ export function MovieCard({
           <div className="h-full w-full transition-transform duration-200 ease-out group-hover:scale-[1.03]">
             <PosterArt movie={movie} variant="poster" />
           </div>
-          {movie.posterImage && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
-          )}
         </button>
 
         <button
@@ -55,7 +52,7 @@ export function MovieCard({
         </button>
 
         {typeof matchScore === 'number' && (
-          <div className="pointer-events-none absolute bottom-2.5 left-2.5 font-mono text-xs font-medium tabular-nums text-white drop-shadow-sm">
+          <div className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-md bg-black/70 px-1.5 py-0.5 font-mono text-xs font-medium tabular-nums text-white">
             {matchScore}% match
           </div>
         )}

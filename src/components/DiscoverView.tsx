@@ -187,8 +187,7 @@ export function DiscoverView({
             <div className="h-full w-full transition-transform duration-300 ease-out group-hover:scale-[1.02]">
               <PosterArt movie={activeHero} variant="hero" />
             </div>
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/92 via-black/55 to-transparent" />
-            <div className="pointer-events-none absolute bottom-4 left-5 right-5 flex items-end justify-between gap-4">
+            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 bg-black/70 px-5 py-3">
               <p className="max-w-lg text-xs leading-relaxed text-white/90 line-clamp-2">
                 {activeHero.editorialNote}
               </p>
@@ -350,7 +349,7 @@ export function DiscoverView({
                 key={col.id}
                 type="button"
                 onClick={() => onOpenCollection(col)}
-                className="group relative flex min-h-[210px] flex-col justify-end overflow-hidden rounded-xl border border-black/10 bg-surface p-6 text-left dark:border-white/10"
+                className="group relative flex min-h-[210px] flex-col justify-end overflow-hidden rounded-xl border border-black/10 bg-surface text-left dark:border-white/10"
               >
                 {firstMovie && (
                   <div className="absolute inset-0 transition-transform duration-300 ease-out group-hover:scale-[1.03]">
@@ -361,8 +360,7 @@ export function DiscoverView({
                     />
                   </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/55 to-black/20" />
-                <div className="relative z-10">
+                <div className="relative z-10 mt-auto w-full bg-black/70 px-6 py-4">
                   <p className="font-mono text-xs text-white/75 tabular-nums">
                     {col.movieIds.length} titles · Curated by {col.curator}
                   </p>
