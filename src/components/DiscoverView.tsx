@@ -185,7 +185,7 @@ export function DiscoverView({
             className="group relative block aspect-[16/9] w-full overflow-hidden rounded-xl border border-black/10 bg-surface text-left dark:border-white/10 lg:h-full lg:min-h-[380px]"
           >
             <div className="h-full w-full transition-transform duration-300 ease-out group-hover:scale-[1.02]">
-              <PosterArt movie={activeHero} variant="hero" />
+              <PosterArt movie={activeHero} variant="hero" decorative />
             </div>
             <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 bg-black/70 px-5 py-3">
               <p className="max-w-lg text-xs leading-relaxed text-white/90 line-clamp-2">
