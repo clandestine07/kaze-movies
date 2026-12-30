@@ -1,0 +1,18 @@
+# Terraform state: may hold secrets. Never commit.
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+
+# Downloaded providers and modules. Large; recreated by terraform init.
+.terraform/
+
+# Local files that may hold tokens, CLI config, or plans.
+.terraformrc
+terraform.rc
+*.tfplan
+*.tfvars
+*.tfvars.json
+
+# Crash logs
+crash.log
+crash.*.log
