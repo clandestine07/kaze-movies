@@ -135,7 +135,7 @@ async function main() {
   let deployId = (triggered?.deploy ?? triggered)?.id ?? "";
 
   if (!deployId) {
-    // A 202 (queued) response may have no body. Find the newest deploy for this commit.
+    // A 202 (queued) response may have no body. This find the newest deploy for this commit.
     for (let i = 0; i < 10 && !deployId; i++) {
       await sleep(3_000);
       const recent = await listDeploys(10);
