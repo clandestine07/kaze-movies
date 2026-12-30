@@ -638,7 +638,8 @@ app.get(
   asyncHandler(async (req, res) => {
     const user = await getAuthenticatedUser(req);
     if (!user) {
-      res.json({ status: 'ok' });
+      // Rollback drill: Render sets RENDER=true. CI and local tests do not.
+      res.json({ status: process.env.RENDER === 'true' ? 'degraded' : 'ok' });
       return;
     }
     res.json({
