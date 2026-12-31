@@ -15,6 +15,10 @@ resource "uptimerobot_monitor" "kaze_health" {
   interval = 300
   timeout  = 30
 
+  auth_type                    = "NONE"
+  follow_redirections          = true
+  response_time_threshold_mode = "off"
+
   keyword_type      = "ALERT_NOT_EXISTS"
   keyword_value     = "\"status\":\"ok\""
   keyword_case_type = "CaseInsensitive"
