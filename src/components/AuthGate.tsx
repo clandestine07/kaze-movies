@@ -1,11 +1,9 @@
 import {
-  ArrowRight,
   Bookmark,
   Check,
   Lock,
   Moon,
-  ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   Star,
   Sun,
 } from 'lucide-react';
@@ -32,18 +30,18 @@ interface AuthGateProps {
 const HIGHLIGHTS = [
   {
     icon: Bookmark,
-    title: 'Cloud-synced library & lists',
+    title: 'Your library and lists, on every device',
     body: 'Track movies, ratings, favorites, custom lists, and manual notes across devices.',
   },
   {
-    icon: Sparkles,
+    icon: SlidersHorizontal,
     title: 'Calibrated taste matching',
     body: 'Explainable recommendations shaped by your library and manual taste calibration.',
   },
   {
     icon: Star,
     title: 'Reviews under your handle',
-    body: 'Post community reviews tied to your account identity — never an anonymous fallback.',
+    body: 'Post community reviews tied to your account identity, never an anonymous fallback.',
   },
 ];
 
@@ -204,7 +202,7 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
       </header>
 
       <main className="relative z-10 mx-auto grid w-full max-w-[1200px] flex-1 items-center gap-10 px-4 pb-14 pt-2 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:px-8">
-        <section className="max-w-xl">
+        <section className="max-w-xl lg:order-1">
           <div className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-surface/70 px-3 py-1 text-[11px] font-medium text-muted backdrop-blur-sm dark:border-white/10 dark:bg-white/5 ">
             <Lock className="h-4 w-4 text-accent" aria-hidden="true" />
             Private workspace · Sign-in required
@@ -224,8 +222,8 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
               const Icon = item.icon;
               return (
                 <li key={item.title} className="flex gap-3.5">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/10 bg-surface text-accent dark:border-white/10 dark:bg-white/5">
-                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  <span className="mt-0.5 shrink-0 text-ink-soft">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <span>
                     <span className="block text-sm font-semibold text-ink ">
@@ -240,28 +238,26 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
             })}
           </ul>
 
-          <p className="mt-8 flex items-start gap-2 text-[11px] leading-relaxed text-faint ">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-            Passwords are hashed with async scrypt and sessions use an HttpOnly, SameSite=Lax
-            cookie. Every catalog, library, search, poster, and review API requires an active
-            session.
+          <p className="mt-8 text-[11px] leading-relaxed text-faint ">
+            Your library, lists, taste profile, and reviews stay tied to your account
+            and sync across your devices.
           </p>
         </section>
 
         <section
           aria-labelledby="auth-gate-title"
-          className="w-full max-w-md justify-self-center rounded-2xl border border-black/10 bg-surface p-6 shadow-2xl shadow-black/5 dark:border-white/12  dark:shadow-black/40 sm:p-8 lg:justify-self-end"
+          className="order-first w-full max-w-md justify-self-center rounded-2xl border border-black/10 bg-surface p-6 shadow-2xl shadow-black/5 dark:border-white/12  dark:shadow-black/40 sm:p-8 lg:order-2 lg:justify-self-end"
         >
           <div className="flex items-center gap-2 text-xs text-muted ">
             <Lock className="h-4 w-4 text-accent" aria-hidden="true" />
-            <span>Protected session · scrypt + HttpOnly cookie</span>
+            <span>Private account</span>
           </div>
 
           <h2
             id="auth-gate-title"
             className="mt-2 font-display text-2xl font-bold text-ink "
           >
-            {mode === 'login' ? 'Welcome back' : 'Create your account'}
+            {mode === 'login' ? 'Sign in' : 'Create your account'}
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-muted ">
             {mode === 'login'
@@ -369,7 +365,7 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
                 >
                   {cleanEmail.length > 0 && !emailCheck.valid
                     ? emailCheck.error
-                    : 'Use a real, permanent email — placeholder and disposable domains are blocked.'}
+                    : 'Use a real, permanent email. Placeholder and disposable domains are blocked.'}
                 </p>
               )}
             </div>
@@ -526,7 +522,7 @@ export function AuthGate({ theme, onToggleTheme, notice, onAuthenticated }: Auth
                     : otpEnabled && otpStage === 'details'
                       ? 'Send verification code'
                       : 'Create Account'}
-              {!submitting && !requestingOtp && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+
             </button>
           </form>
 

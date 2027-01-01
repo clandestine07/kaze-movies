@@ -1,4 +1,4 @@
-import { ArrowRight, RefreshCw, Sliders, Sparkles } from 'lucide-react';
+import { ArrowRight, RefreshCw, Sliders, Dices } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { RECOMMENDATION_CONFIG, TASTE_PROFILE_CONFIG, FEATURES_CONFIG } from '../config/app.config';
 import { ALL_GENRES } from '../data/catalog';
@@ -502,7 +502,7 @@ export function MatcherView({
         <div className="mt-8 grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
           <div className="rounded-xl border border-black/10 bg-surface p-6 dark:border-white/10  lg:col-span-4">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
+              <Dices className="h-4 w-4 text-accent" aria-hidden="true" />
               <h2 className="font-display text-lg font-bold text-ink ">
                 Tonight’s Pick Constraints
               </h2>

@@ -1,8 +1,9 @@
-import { Sparkles, RefreshCw, X } from 'lucide-react';
+import { ScrollText, RefreshCw, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Movie } from '../types/movie';
 import type { AiMovieBriefingResponse } from '../types/ai';
 import { requestAiMovieBriefing } from '../utils/api';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface MovieBriefingPanelProps {
   movie: Movie;
@@ -13,6 +14,7 @@ export function MovieBriefingPanel({ movie, onClose }: MovieBriefingPanelProps) 
   const [result, setResult] = useState<AiMovieBriefingResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const dialogRef = useDialogFocus(onClose);
 
   useEffect(() => {
     let cancelled = false;
@@ -36,6 +38,8 @@ export function MovieBriefingPanel({ movie, onClose }: MovieBriefingPanelProps) 
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={`Movie briefing for ${movie.title}`}
@@ -44,7 +48,7 @@ export function MovieBriefingPanel({ movie, onClose }: MovieBriefingPanelProps) 
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-accent" aria-hidden="true" />
+            <ScrollText className="h-5 w-5 text-accent" aria-hidden="true" />
             <h2 className="font-display text-lg font-bold text-ink ">
               Briefing: {movie.title}
             </h2>

@@ -1,4 +1,4 @@
-import { Dna, Download, Share2, Sparkles } from 'lucide-react';
+import { Dna, Download, Share2 } from 'lucide-react';
 import { useState } from 'react';
 import { APP_CONFIG, FEATURES_CONFIG } from '../config/app.config';
 import type { AiTasteDnaResponse } from '../types/ai';
@@ -148,7 +148,7 @@ export function TasteDnaPanel({ library }: TasteDnaPanelProps) {
             disabled={loading || tracked < 3}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
           >
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            <Dna className="h-4 w-4" aria-hidden="true" />
             {loading ? 'Generating…' : dna ? 'Regenerate' : 'Generate my card'}
           </button>
           {dna && (

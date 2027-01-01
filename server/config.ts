@@ -32,6 +32,17 @@ export const SERVER_CONFIG = {
   })(),
 } as const;
 
+/**
+ * Whether manually-read X-Forwarded-* headers may be trusted. Express's own
+ * req.ip/req.secure already honour TRUST_PROXY; app code that reads the raw
+ * headers must gate on this too, or TRUST_PROXY=0 would still trust spoofed
+ * values on direct exposure.
+ */
+export function trustsForwardedHeaders(): boolean {
+  const trust = SERVER_CONFIG.trustProxy;
+  return trust !== 0 && trust !== 'false';
+}
+
 export const DATABASE_POOL_CONFIG = {
   defaultMax: 10,
   minMax: 1,
@@ -52,7 +63,19 @@ export function getDatabasePoolMax(): number {
 
 export function getDatabaseSsl(): false | { rejectUnauthorized: boolean } {
   const raw = process.env.DATABASE_SSL?.trim().toLowerCase();
-  if (!raw || raw === 'false' || raw === '0' || raw === 'no') return false;
+  if (!raw) {
+    // Neon endpoints require TLS: default ON for them so a missing
+    // DATABASE_SSL in production never silently downgrades to plaintext.
+    try {
+      const url = getDatabaseUrl();
+      const host = url ? new URL(url).hostname : '';
+      if (host.endsWith('.neon.tech')) return { rejectUnauthorized: true };
+    } catch {
+      // Unparseable URL: fall through to the no-SSL default (local dev).
+    }
+    return false;
+  }
+  if (raw === 'false' || raw === '0' || raw === 'no') return false;
   const rejectRaw = process.env.DATABASE_SSL_REJECT_UNAUTHORIZED?.trim().toLowerCase();
   const rejectUnauthorized = !(rejectRaw === 'false' || rejectRaw === '0' || rejectRaw === 'no');
   return { rejectUnauthorized };
@@ -88,6 +111,10 @@ export const RATE_LIMIT_CONFIG = {
   review: { maxRequests: 10, windowMs: 60_000 },
   /** AI generation budget per user (keyed by user id, not IP). */
   ai: { maxRequests: 10, windowMs: 60_000 },
+  /** AI generation budget per IP: bounds sybil account farms sharing one IP. */
+  aiIp: { maxRequests: 30, windowMs: 60_000 },
+  /** Workspace sync writes per user (keyed by user id, not IP). */
+  librarySync: { maxRequests: 60, windowMs: 60_000 },
 } as const;
 
 export const CACHE_CONFIG = {
@@ -149,13 +176,22 @@ export const EMAIL_OTP_CONFIG = {
   maxRequestsPerHour: 5,
 } as const;
 
-/** OTP signup is opt-in via env so existing deployments keep working unchanged. */
+/**
+ * Secure by default: signup must prove email ownership.
+ * Set MAIL_OTP_REQUIRED=false explicitly ONLY for local dev without mail.
+ */
 export function getEmailOtpRequired(): boolean {
-  return parseBool(process.env.MAIL_OTP_REQUIRED);
+  return parseBool(process.env.MAIL_OTP_REQUIRED, true);
 }
 
+/** Minimum EMAIL_OTP_SECRET length: this HMAC key guards 6-digit codes. */
+export const EMAIL_OTP_SECRET_MIN_LENGTH = 32;
+
 export function getEmailOtpSecret(): string | undefined {
-  return process.env.EMAIL_OTP_SECRET?.trim() || undefined;
+  const secret = process.env.EMAIL_OTP_SECRET?.trim() || undefined;
+  // A short secret is treated as "not configured", which fails closed (503)
+  // in the OTP paths instead of silently weakening code guessing resistance.
+  return secret && secret.length >= EMAIL_OTP_SECRET_MIN_LENGTH ? secret : undefined;
 }
 
 export const MAIL_CONFIG = {

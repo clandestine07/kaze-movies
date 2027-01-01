@@ -72,6 +72,7 @@ async function fetchAiTextOnce(
         {
           method: 'POST',
           signal: controller.signal,
+          redirect: 'error',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: options.system }] },
@@ -97,6 +98,7 @@ async function fetchAiTextOnce(
     const res = await fetch(`${AI_CONFIG.baseUrl}/chat/completions`, {
       method: 'POST',
       signal: controller.signal,
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`,

@@ -62,7 +62,7 @@ export function MovieCard({
         <button
           type="button"
           onClick={() => onSelect(movie)}
-          className="text-left font-display text-[15px] font-semibold leading-snug text-ink transition-colors hover:text-accent  hover:text-accent-hover line-clamp-1"
+          className="-my-1 py-1 text-left font-display text-[15px] font-semibold leading-snug text-ink transition-colors hover:text-accent  hover:text-accent-hover line-clamp-1"
         >
           {movie.title}
         </button>
@@ -73,6 +73,7 @@ export function MovieCard({
           <span aria-hidden="true">·</span>
           <span className="inline-flex items-center gap-1 text-ink ">
             <Star className="h-3.5 w-3.5 fill-accent text-accent" aria-hidden="true" />
+            <span className="sr-only">Catalog score </span>
             {movie.score.toFixed(1)}
           </span>
         </div>

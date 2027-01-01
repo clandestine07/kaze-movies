@@ -8,6 +8,8 @@ import type { PoolClient } from 'pg';
 import { createServer as createViteServer } from 'vite';
 import { CATALOG } from './src/data/catalog.ts';
 import { DEFAULT_TASTE_PROFILE } from './src/data/collections.ts';
+import { asyncHandler, createRateLimiter } from './server/http.ts';
+import { createReviewsRouter } from './server/routes/reviews.ts';
 import {
   AI_UI_CONFIG,
   APP_CONFIG,
@@ -15,7 +17,6 @@ import {
   CUSTOM_LIST_CONFIG,
   FEATURES_CONFIG,
   LIBRARY_CONFIG,
-  REVIEW_CONFIG,
   SEARCH_CONFIG,
   TASTE_PROFILE_CONFIG,
 } from './src/config/app.config.ts';
@@ -34,6 +35,7 @@ import {
   RATE_LIMIT_CONFIG,
   SECURITY_CONFIG,
   SERVER_CONFIG,
+  trustsForwardedHeaders,
   SESSION_CONFIG,
   UPSTREAM_CONFIG,
 } from './server/config.ts';
@@ -67,7 +69,6 @@ import type {
   MovieStatus,
   CustomList,
   LibraryEntry,
-  Review,
   TasteProfile,
   UserAccount,
 } from './src/types/movie.ts';
@@ -79,7 +80,6 @@ import {
   sanitizeExternalUrl,
   sanitizeTextInput,
   validateEmail,
-  validateReviewPayload,
 } from './src/utils/validation.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -127,18 +127,6 @@ interface WorkspaceRow {
   taste_profile: TasteProfile;
   version: string | number;
   updated_at: Date | string;
-}
-
-interface ReviewRow {
-  id: string;
-  movie_id: string;
-  author_id: string | null;
-  author_name: string;
-  rating: number;
-  body: string;
-  contains_spoilers: boolean;
-  helpful_count: number;
-  created_at: Date | string;
 }
 
 // Curated catalog is indexed by TMDB id in the TMDB proxy section below so
@@ -190,21 +178,6 @@ function mapUserRow(row: UserRow): UserAccount {
     email: row.email,
     createdAt: new Date(row.created_at).toISOString(),
   };
-}
-
-function mapReviewRow(row: ReviewRow): Review {
-  const review: Review = {
-    id: row.id,
-    movieId: row.movie_id,
-    authorName: row.author_name,
-    rating: row.rating,
-    body: row.body,
-    containsSpoilers: row.contains_spoilers,
-    helpfulCount: row.helpful_count,
-    createdAt: new Date(row.created_at).toISOString(),
-  };
-  if (row.author_id) review.authorId = row.author_id;
-  return review;
 }
 
 function serializeWorkspace(row: WorkspaceRow | undefined) {
@@ -282,6 +255,8 @@ function getRequestToken(req: Request): string | null {
 
 function requestIsHttps(req: Request): boolean {
   if (req.secure) return true;
+  // Raw X-Forwarded-Proto counts only when proxy trust is enabled.
+  if (!trustsForwardedHeaders()) return false;
   const forwardedProto = (req.headers['x-forwarded-proto'] as string | undefined)
     ?.split(',')[0]
     ?.trim()
@@ -297,7 +272,7 @@ function setSessionCookie(req: Request, res: Response, token: string): void {
     `SameSite=${SESSION_CONFIG.cookieSameSite}`,
     `Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`,
   ];
-  if (requestIsHttps(req) || SESSION_CONFIG.cookieSecure) parts.push('Secure');
+  if (IS_PROD || requestIsHttps(req) || SESSION_CONFIG.cookieSecure) parts.push('Secure');
   res.setHeader('Set-Cookie', parts.join('; '));
 }
 
@@ -309,7 +284,7 @@ function clearSessionCookie(req: Request, res: Response): void {
     `SameSite=${SESSION_CONFIG.cookieSameSite}`,
     'Max-Age=0',
   ];
-  if (requestIsHttps(req) || SESSION_CONFIG.cookieSecure) parts.push('Secure');
+  if (IS_PROD || requestIsHttps(req) || SESSION_CONFIG.cookieSecure) parts.push('Secure');
   res.setHeader('Set-Cookie', parts.join('; '));
 }
 
@@ -329,14 +304,6 @@ async function getAuthenticatedUser(req: Request): Promise<UserAccount | null> {
   return result.rows[0] ? mapUserRow(result.rows[0]) : null;
 }
 
-function asyncHandler(
-  handler: (req: Request, res: Response, next: NextFunction) => Promise<void> | void,
-) {
-  return (req: Request, res: Response, next: NextFunction): void => {
-    Promise.resolve(handler(req, res, next)).catch(next);
-  };
-}
-
 /**
  * Default-deny guard for every /api route registered after this middleware.
  * Only the explicit auth + minimal health allowlist above this point stays
@@ -352,46 +319,7 @@ const requireAuth = asyncHandler(async (req: Request, res: Response, next: NextF
   next();
 });
 
-// ---------------------------------------------------------------------------
-// Sliding-window rate limiter
-// ---------------------------------------------------------------------------
 
-interface RateBucket {
-  timestamps: number[];
-}
-
-function createRateLimiter(
-  maxRequests: number,
-  windowMs: number,
-  keyOf?: (req: Request, res: Response) => string,
-) {
-  const buckets = new Map<string, RateBucket>();
-  let lastSweep = Date.now();
-  return (req: Request, res: Response, next: NextFunction) => {
-    const key = keyOf ? keyOf(req, res) : req.ip || req.socket.remoteAddress || 'unknown';
-    const now = Date.now();
-    // Drop stale client buckets periodically so a long-running server does not
-    // accumulate one entry per IP forever.
-    if (now - lastSweep > windowMs) {
-      lastSweep = now;
-      for (const [key, bucket] of buckets) {
-        const kept = bucket.timestamps.filter((ts) => now - ts < windowMs);
-        if (kept.length === 0) buckets.delete(key);
-        else bucket.timestamps = kept;
-      }
-    }
-    const bucket = buckets.get(key) ?? { timestamps: [] };
-    bucket.timestamps = bucket.timestamps.filter((ts) => now - ts < windowMs);
-    if (bucket.timestamps.length >= maxRequests) {
-      res.setHeader('Retry-After', Math.ceil(windowMs / 1000));
-      res.status(429).json({ error: 'Too many requests. Please slow down and try again.' });
-      return;
-    }
-    bucket.timestamps.push(now);
-    buckets.set(key, bucket);
-    next();
-  };
-}
 
 function pruneLoginFailures(now: number): void {
   for (const [key, record] of loginFailures) {
@@ -417,7 +345,10 @@ function verifySameOrigin(req: Request, res: Response, next: NextFunction) {
   }
   try {
     const originHost = new URL(origin).host.toLowerCase();
-    const forwardedHost = (req.headers['x-forwarded-host'] as string | undefined)
+    // X-Forwarded-Host counts only when proxy trust is enabled (TRUST_PROXY != 0).
+    const forwardedHost = (
+      trustsForwardedHeaders() ? (req.headers['x-forwarded-host'] as string | undefined) : undefined
+    )
       ?.split(',')[0]
       ?.trim()
       .toLowerCase();
@@ -499,12 +430,18 @@ app.use('/api', (_req, res, next) => {
 
 const authLimiter = createRateLimiter(RATE_LIMIT_CONFIG.auth.maxRequests, RATE_LIMIT_CONFIG.auth.windowMs);
 const searchLimiter = createRateLimiter(RATE_LIMIT_CONFIG.search.maxRequests, RATE_LIMIT_CONFIG.search.windowMs);
-// Reviews get their own bucket so posting a review never consumes login quota.
-const reviewLimiter = createRateLimiter(RATE_LIMIT_CONFIG.review.maxRequests, RATE_LIMIT_CONFIG.review.windowMs);
 // AI generation is budgeted per signed-in user, not per shared IP.
 const aiLimiter = createRateLimiter(
   RATE_LIMIT_CONFIG.ai.maxRequests,
   RATE_LIMIT_CONFIG.ai.windowMs,
+  (req, res) => (res.locals.user as UserAccount | undefined)?.id ?? req.ip ?? 'unknown',
+);
+// Per-IP AI budget on top of the per-user one: bounds account farms on one IP.
+const aiIpLimiter = createRateLimiter(RATE_LIMIT_CONFIG.aiIp.maxRequests, RATE_LIMIT_CONFIG.aiIp.windowMs);
+// Workspace sync writes were previously bounded only by the global IP limiter.
+const librarySyncLimiter = createRateLimiter(
+  RATE_LIMIT_CONFIG.librarySync.maxRequests,
+  RATE_LIMIT_CONFIG.librarySync.windowMs,
   (req, res) => (res.locals.user as UserAccount | undefined)?.id ?? req.ip ?? 'unknown',
 );
 
@@ -577,7 +514,8 @@ app.post(
       [email],
     );
     if (existing.rowCount && existing.rowCount > 0) {
-      res.status(409).json({ error: 'An account with this email already exists.' });
+      // Generic success, no mail sent: never reveal whether an account exists.
+      res.json({ ok: true, expiresInMinutes: Math.round(EMAIL_OTP_CONFIG.ttlMs / 60000) });
       return;
     }
 
@@ -718,7 +656,16 @@ app.post(
         return;
       }
       if (!verifyOtpCode(email, otpCode, otpRow.code_hmac)) {
-        await getPool().query('UPDATE email_otps SET attempts = attempts + 1 WHERE id = $1', [otpRow.id]);
+        // Atomic increment: the cap is enforced inside the UPDATE itself, so
+        // concurrent guesses cannot all pass the check above before counting.
+        const counted = await getPool().query(
+          'UPDATE email_otps SET attempts = attempts + 1 WHERE id = $1 AND attempts < $2 RETURNING id',
+          [otpRow.id, EMAIL_OTP_CONFIG.maxAttempts],
+        );
+        if (counted.rowCount !== 1) {
+          res.status(400).json({ error: 'Too many incorrect attempts. Request a new code.' });
+          return;
+        }
         res.status(400).json({ error: 'Incorrect verification code.' });
         return;
       }
@@ -1033,6 +980,7 @@ app.get(
 
 app.put(
   '/api/library',
+  librarySyncLimiter,
   asyncHandler(async (req, res) => {
     const user = res.locals.user as UserAccount;
 
@@ -1224,6 +1172,7 @@ function sanitizeAiStringList(raw: unknown, maxItems: number, maxLength: number)
 
 app.post(
   '/api/ai/plan',
+  aiIpLimiter,
   aiLimiter,
   asyncHandler(async (req, res) => {
     if (!aiFeatureGuard(res, FEATURES_CONFIG.aiTastePilotEnabled, 'TastePilot')) return;
@@ -1301,6 +1250,7 @@ app.post(
 
 app.post(
   '/api/ai/taste-dna',
+  aiIpLimiter,
   aiLimiter,
   asyncHandler(async (req, res) => {
     if (!aiFeatureGuard(res, FEATURES_CONFIG.aiTasteDnaEnabled, 'Taste DNA')) return;
@@ -1352,6 +1302,7 @@ app.post(
 
 app.post(
   '/api/ai/briefing',
+  aiIpLimiter,
   aiLimiter,
   asyncHandler(async (req, res) => {
     if (!aiFeatureGuard(res, FEATURES_CONFIG.aiMovieBriefingEnabled, 'Movie Briefing')) return;
@@ -1414,80 +1365,7 @@ app.post(
 // Reviews routes
 // ---------------------------------------------------------------------------
 
-app.get(
-  '/api/reviews',
-  asyncHandler(async (req, res) => {
-    const movieId = sanitizeTextInput(String(req.query.movieId ?? ''), LIBRARY_CONFIG.idMaxLength);
-    const result = movieId
-      ? await getPool().query<ReviewRow>(
-          `
-            SELECT id, movie_id, author_id, author_name, rating, body,
-                   contains_spoilers, helpful_count, created_at
-            FROM reviews
-            WHERE movie_id = $1
-            ORDER BY created_at DESC, id DESC
-            LIMIT $2
-          `,
-          [movieId, REVIEW_CONFIG.listLimit],
-        )
-      : await getPool().query<ReviewRow>(
-          `
-            SELECT id, movie_id, author_id, author_name, rating, body,
-                   contains_spoilers, helpful_count, created_at
-            FROM reviews
-            ORDER BY created_at DESC, id DESC
-            LIMIT $1
-          `,
-          [REVIEW_CONFIG.listLimit],
-        );
-    res.json({ reviews: result.rows.map(mapReviewRow) });
-  }),
-);
-
-app.post(
-  '/api/reviews',
-  reviewLimiter,
-  asyncHandler(async (req, res) => {
-    // Author identity always comes from the authenticated session, never the body.
-    const user = res.locals.user as UserAccount;
-    const movieId = sanitizeTextInput(String(req.body?.movieId ?? ''), LIBRARY_CONFIG.idMaxLength);
-    if (!movieId) {
-      res.status(400).json({ error: 'Missing movie identifier.' });
-      return;
-    }
-    const check = validateReviewPayload({
-      rating: Number(req.body?.rating),
-      body: String(req.body?.body ?? ''),
-    });
-    if (!check.valid) {
-      res.status(400).json({ error: check.error });
-      return;
-    }
-
-    const inserted = await getPool().query<ReviewRow>(
-      `
-        INSERT INTO reviews (
-          id, movie_id, author_id, author_name, rating, body,
-          contains_spoilers, helpful_count
-        )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, 0)
-        RETURNING id, movie_id, author_id, author_name, rating, body,
-                  contains_spoilers, helpful_count, created_at
-      `,
-      [
-        `rev_${crypto.randomUUID()}`,
-        movieId,
-        user.id,
-        user.name,
-        check.rating,
-        check.body,
-        Boolean(req.body?.containsSpoilers),
-      ],
-    );
-
-    res.status(201).json({ review: mapReviewRow(inserted.rows[0]) });
-  }),
-);
+app.use('/api/reviews', createReviewsRouter());
 
 // ---------------------------------------------------------------------------
 // SSRF-safe Live Movie Proxy (TMDB primary -> curated catalog fallback)
@@ -1629,6 +1507,7 @@ async function queryTmdb(q: string, genre: string): Promise<Movie[]> {
     }
     const res = await fetch(tmdbUrl('/search/movie', params), {
       signal: controller.signal,
+      redirect: 'error',
       headers: tmdbHeaders(),
     });
     if (!res.ok) return [];
@@ -1647,7 +1526,7 @@ const posterCache = new Map<number, { posterImage?: string; backdropImage?: stri
 let posterCacheExpiresAt = 0;
 
 // Batch poster lookup so curated catalog cards show official TMDB artwork.
-app.post('/api/movies/posters', searchLimiter, async (req, res) => {
+app.post('/api/movies/posters', searchLimiter, asyncHandler(async (req, res) => {
   const rawIds = req.body?.tmdbIds;
   if (!Array.isArray(rawIds)) {
     res.status(400).json({ error: 'Expected tmdbIds array.' });
@@ -1677,6 +1556,7 @@ app.post('/api/movies/posters', searchLimiter, async (req, res) => {
       try {
         const res = await fetch(tmdbUrl(`/movie/${id}`, { language: 'en-US' }), {
           signal: controller.signal,
+          redirect: 'error',
           headers: tmdbHeaders(),
         });
         if (!res.ok) continue;
@@ -1703,9 +1583,9 @@ app.post('/api/movies/posters', searchLimiter, async (req, res) => {
     if (hit) posters[id] = hit;
   }
   res.json({ posters });
-});
+}));
 
-app.get('/api/movies/search', searchLimiter, async (req, res) => {
+app.get('/api/movies/search', searchLimiter, asyncHandler(async (req, res) => {
   const q = sanitizeTextInput(String(req.query.q ?? ''), SEARCH_CONFIG.queryMaxLength);
   const genre = sanitizeTextInput(String(req.query.genre ?? ''), SEARCH_CONFIG.genreMaxLength);
 
@@ -1751,7 +1631,7 @@ app.get('/api/movies/search', searchLimiter, async (req, res) => {
   }
 
   res.json({ results: curatedMatches, source: 'curated' });
-});
+}));
 
 // Unknown API routes always return JSON (never the SPA HTML shell).
 // Reached only with a valid session (anonymous callers already got 401).

@@ -1,4 +1,4 @@
-import { Download, FolderPlus, Heart, Plus, Sparkles, Star, Trash2, Upload } from 'lucide-react';
+import { Download, FolderPlus, Heart, Plus, ScrollText, Star, Trash2, Upload } from 'lucide-react';
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import type {
   Movie,
@@ -488,7 +488,7 @@ export function LibraryView({
                       aria-label={`Movie briefing for ${movie.title}`}
                       className="inline-flex h-9 items-center gap-1 rounded-md border border-black/12 px-2.5 text-xs font-medium text-ink-soft hover:border-accent hover:text-accent dark:border-white/12 "
                     >
-                      <Sparkles className="h-4 w-4" aria-hidden="true" />
+                      <ScrollText className="h-4 w-4" aria-hidden="true" />
                       Briefing
                     </button>
                   )}

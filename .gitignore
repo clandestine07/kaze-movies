@@ -12,3 +12,6 @@ coverage/
 DECISION.md
 FLOW.md
 .neon
+
+# Local-only OpenCode skills (Claude-BugHunter bundle) — never committed
+.opencode/skills/
