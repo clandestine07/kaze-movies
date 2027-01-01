@@ -15,11 +15,10 @@ import type { WatchStatus } from '../types/movie';
 
 export const APP_CONFIG = {
   name: 'Kaze',
-  tagline: 'Explainable movie taste intelligence',
-  title: 'Movie Taste Intelligence & Discovery',
+  tagline: 'Movie night, sorted by someone who gets your taste',
+  title: 'Movie discovery for film lovers',
   description:
-    'An editorial movie recommendation platform with explainable taste matching, mood-based discovery, personal tracking, and live catalog search.',
-  copyrightYear: '2026',
+    'Hand-picked films, plain-English taste matching, and a library that remembers what you loved.',
   emailPlaceholder: 'you@gmail.com',
 } as const;
 

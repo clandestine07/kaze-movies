@@ -20,7 +20,7 @@ export type WatchStatus =
   | 'paused'
   | 'dropped';
 
-export type AppView = 'discover' | 'browse' | 'matcher' | 'library' | 'insights';
+export type AppView = 'discover' | 'browse' | 'forYou' | 'library' | 'tasteDna';
 
 export interface TasteAxes {
   /** 0 = Slow burn, 1 = Relentless pacing */

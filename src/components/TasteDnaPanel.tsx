@@ -51,7 +51,7 @@ function downloadTasteDnaCard(dna: AiTasteDnaResponse) {
 
   ctx.fillStyle = token('--kaze-ink');
   ctx.font = '600 28px sans-serif';
-  ctx.fillText(`${APP_CONFIG.name} · TASTE DNA`, 64, 84);
+  ctx.fillText(`${APP_CONFIG.name} Taste DNA`, 64, 84);
   ctx.font = '700 64px sans-serif';
   let y = wrapText(ctx, dna.archetypeName, 64, 170, width - 128, 74);
   ctx.font = '400 30px sans-serif';
@@ -74,7 +74,7 @@ function downloadTasteDnaCard(dna: AiTasteDnaResponse) {
     `${dna.stats.totalTitles} titles`,
     `${dna.stats.watchedCount} completed`,
     dna.stats.avgUserRating !== null ? `${dna.stats.avgUserRating.toFixed(1)} avg rating` : null,
-    dna.stats.topGenres.length ? dna.stats.topGenres.slice(0, 3).map((g) => g.name).join(' · ') : null,
+    dna.stats.topGenres.length ? dna.stats.topGenres.slice(0, 3).map((g) => g.name).join(', ') : null,
   ]
     .filter(Boolean)
     .join('   |   ');
@@ -119,7 +119,7 @@ export function TasteDnaPanel({ library }: TasteDnaPanelProps) {
 
   async function handleShare() {
     if (!dna) return;
-    const text = `${APP_CONFIG.name} Taste DNA: ${dna.archetypeName} — ${dna.headline}`;
+    const text = `${APP_CONFIG.name} Taste DNA: ${dna.archetypeName}. ${dna.headline}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: `${APP_CONFIG.name} Taste DNA`, text });
@@ -133,20 +133,18 @@ export function TasteDnaPanel({ library }: TasteDnaPanelProps) {
   }
 
   return (
-    <div className="rounded-xl border border-accent/30 bg-surface p-6   ">
+    <div className="rounded-xl border border-accent/30 bg-surface p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Dna className="h-5 w-5 text-accent" aria-hidden="true" />
-          <h2 className="font-display text-lg font-bold text-ink ">
-            AI Taste DNA Card
-          </h2>
+          <Dna className="h-5 w-5 shrink-0 text-accent-fg" aria-hidden="true" />
+          <h2 className="font-display text-lg font-bold text-ink">Your Taste DNA card</h2>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={handleGenerate}
             disabled={loading || tracked < 3}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+            className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-accent-strong px-3.5 text-xs font-semibold text-white transition-colors hover:bg-accent-strong-hover disabled:opacity-50"
           >
             <Dna className="h-4 w-4" aria-hidden="true" />
             {loading ? 'Generating…' : dna ? 'Regenerate' : 'Generate my card'}
@@ -156,14 +154,14 @@ export function TasteDnaPanel({ library }: TasteDnaPanelProps) {
               <button
                 type="button"
                 onClick={() => downloadTasteDnaCard(dna)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-black/15 px-3 text-xs font-medium text-ink hover:border-black/35 dark:border-white/20 "
+                className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-black/15 px-3 text-xs font-medium text-ink transition-colors hover:border-black/35 dark:border-white/20"
               >
                 <Download className="h-4 w-4" aria-hidden="true" /> Download
               </button>
               <button
                 type="button"
                 onClick={handleShare}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-black/15 px-3 text-xs font-medium text-ink hover:border-black/35 dark:border-white/20 "
+                className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-black/15 px-3 text-xs font-medium text-ink transition-colors hover:border-black/35 dark:border-white/20"
               >
                 <Share2 className="h-4 w-4" aria-hidden="true" /> {shared ? 'Copied!' : 'Share'}
               </button>
@@ -173,41 +171,51 @@ export function TasteDnaPanel({ library }: TasteDnaPanelProps) {
       </div>
 
       {tracked < 3 && (
-        <p className="mt-2 text-xs text-faint ">
+        <p className="mt-2 text-xs text-faint">
           Track and rate at least 3 titles first, then your Taste DNA becomes much sharper.
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-3 rounded-lg border border-accent/35 bg-accent/10 px-3 py-2 text-xs text-accent-fg ">
+        <p
+          role="alert"
+          className="mt-3 rounded-lg border border-accent/35 bg-accent/10 px-3 py-2 text-xs text-accent-fg"
+        >
           {error}
         </p>
       )}
 
       {dna ? (
         <div className="mt-5" aria-live="polite">
-          <p className="font-display text-2xl font-bold text-ink ">{dna.archetypeName}</p>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-soft ">{dna.headline}</p>
+          <p className="font-display text-2xl font-bold text-ink">{dna.archetypeName}</p>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-soft">{dna.headline}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {dna.traits.map((trait) => (
               <div key={trait.label} className="rounded-lg bg-surface/70 p-3 dark:bg-white/[0.04]">
-                <p className="text-sm font-semibold text-ink ">{trait.label}</p>
-                <p className="mt-1 text-xs leading-relaxed text-muted ">{trait.description}</p>
+                <p className="text-sm font-semibold text-ink">{trait.label}</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted">{trait.description}</p>
               </div>
             ))}
           </div>
           {dna.comfortPicks.length > 0 && (
-            <p className="mt-4 text-xs text-muted ">
-              Comfort picks: {dna.comfortPicks.map((a) => a.title).join(' · ')}
+            <p className="mt-4 text-xs text-muted">
+              Comfort picks: {dna.comfortPicks.map((a) => a.title).join(', ')}
             </p>
           )}
-          <p className="mt-3 font-mono text-[11px] tabular-nums text-faint ">
-            {dna.stats.totalTitles} titles · {dna.stats.watchedCount} completed ·{' '}
-            {dna.stats.avgUserRating !== null ? `${dna.stats.avgUserRating.toFixed(1)} avg rating` : 'no ratings yet'}
-            {dna.stats.topGenres.length ? ` · ${dna.stats.topGenres.slice(0, 3).map((g) => g.name).join(' · ')}` : ''}
-          </p>
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] tabular-nums text-faint">
+            <span>{dna.stats.totalTitles} titles</span>
+            <span>{dna.stats.watchedCount} completed</span>
+            <span>
+              {dna.stats.avgUserRating !== null
+                ? `${dna.stats.avgUserRating.toFixed(1)} avg rating`
+                : 'no ratings yet'}
+            </span>
+            {dna.stats.topGenres.length > 0 && (
+              <span>{dna.stats.topGenres.slice(0, 3).map((g) => g.name).join(', ')}</span>
+            )}
+          </div>
         </div>
       ) : (
-        <p className="mt-2 text-sm text-muted ">
+        <p className="mt-2 text-sm text-muted">
           A shareable personality card built from your real library statistics, written by AI.
         </p>
       )}

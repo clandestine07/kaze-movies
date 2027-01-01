@@ -4,7 +4,6 @@
 @theme {
   --font-display: "Bricolage Grotesque", system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 @theme inline {
@@ -18,6 +17,8 @@
   --color-accent: var(--kaze-accent);
   --color-accent-hover: var(--kaze-accent-hover);
   --color-accent-fg: var(--kaze-accent-fg);
+  --color-accent-strong: var(--kaze-accent-strong);
+  --color-accent-strong-hover: var(--kaze-accent-strong-hover);
   --color-success: var(--kaze-success);
   --color-warning: var(--kaze-warning);
 }
@@ -29,12 +30,16 @@
   --kaze-ink: #141518;
   --kaze-ink-soft: #474c54;
   --kaze-muted: #5d626b;
-  --kaze-faint: #696f78;
+  --kaze-faint: #676d76;
   --kaze-accent: #e5484d;
-  --kaze-accent-hover: #cf393e;
+  --kaze-accent-hover: #b3262b;
   --kaze-accent-fg: #c8353a;
-  --kaze-success: #2ea043;
-  --kaze-warning: #8a6412;
+  --kaze-accent-strong: #c8353a;
+  --kaze-accent-strong-hover: #b3262b;
+  --kaze-success: #1a7f37;
+  --kaze-warning: #7a5710;
+  --kaze-line: rgba(20, 21, 24, 0.1);
+  --kaze-line-soft: rgba(20, 21, 24, 0.07);
 }
 
 .dark {
@@ -44,12 +49,16 @@
   --kaze-ink: #f5f3ee;
   --kaze-ink-soft: #b4b9c0;
   --kaze-muted: #9ba1a6;
-  --kaze-faint: #868d96;
+  --kaze-faint: #8b929b;
   --kaze-accent: #e5484d;
   --kaze-accent-hover: #ff6b6f;
   --kaze-accent-fg: #ff8c90;
+  --kaze-accent-strong: #c8353a;
+  --kaze-accent-strong-hover: #b3262b;
   --kaze-success: #56d364;
   --kaze-warning: #f0c46c;
+  --kaze-line: rgba(255, 255, 255, 0.1);
+  --kaze-line-soft: rgba(255, 255, 255, 0.07);
 }
 
 @layer base {
@@ -80,51 +89,81 @@
   }
 }
 
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 12px;
+  z-index: 100;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border-radius: 8px;
+  background: var(--kaze-ink);
+  color: var(--kaze-bg);
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: 12px;
+}
+
 /* Subtle horizontal scrollbar for editorial rails */
 .rail-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(155, 161, 166, 0.25) transparent;
+  scrollbar-color: rgba(155, 161, 166, 0.3) transparent;
 }
 .rail-scroll::-webkit-scrollbar {
-  height: 6px;
+  height: 8px;
 }
 .rail-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
 .rail-scroll::-webkit-scrollbar-thumb {
-  background-color: rgba(155, 161, 166, 0.28);
-  border-radius: 3px;
+  background-color: rgba(155, 161, 166, 0.34);
+  border-radius: 4px;
 }
 
-/* Cinema-grade range input */
+/* Cinema-grade range input with a 44px touch-friendly hit area */
 input[type="range"].kaze-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(155, 161, 166, 0.28);
+  width: 100%;
+  height: 44px;
+  cursor: pointer;
+  background: transparent;
+}
+input[type="range"].kaze-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(155, 161, 166, 0.34);
 }
 input[type="range"].kaze-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
   border-radius: 9999px;
-  background: var(--kaze-accent);
+  background: var(--kaze-accent-strong);
   cursor: pointer;
   border: 2px solid var(--kaze-surface);
-  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
-input[type="range"].kaze-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.12);
+input[type="range"].kaze-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(155, 161, 166, 0.34);
 }
 input[type="range"].kaze-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 22px;
+  height: 22px;
   border-radius: 9999px;
-  background: var(--kaze-accent);
+  background: var(--kaze-accent-strong);
   cursor: pointer;
   border: 2px solid var(--kaze-surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
 
 @media (prefers-reduced-motion: reduce) {
