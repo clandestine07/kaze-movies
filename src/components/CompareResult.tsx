@@ -1,5 +1,4 @@
-import { ArrowLeft, Check } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { Check } from 'lucide-react';
 import type { AppView, Movie, TasteProfile } from '../types/movie';
 import type { TasteComparison } from '../utils/compare';
 import { routeToPath } from '../utils/routing';
@@ -16,7 +15,6 @@ interface CompareResultProps {
   onSaveTasteProfile?: (pickIds: string[]) => void;
   onSignInFor?: (nextPath: string) => void;
   onNavigate: (view: AppView) => void;
-  onChangePicks: () => void;
 }
 
 const BREAKDOWN_ROWS: { key: keyof TasteComparison['breakdown']; label: string }[] = [
@@ -42,17 +40,7 @@ export function CompareResult({
   onSaveTasteProfile,
   onSignInFor,
   onNavigate,
-  onChangePicks,
 }: CompareResultProps) {
-  const headingRef = useRef<HTMLHeadingElement>(null);
-
-  useEffect(() => {
-    const node = headingRef.current;
-    if (!node) return;
-    node.focus({ preventScroll: true });
-    node.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, []);
-
   const allSaved =
     yourIds.length > 0 &&
     yourIds.every((id) => tasteProfile.favoriteMovieIds.includes(id));
@@ -64,26 +52,8 @@ export function CompareResult({
   });
 
   return (
-    <section aria-labelledby="compare-result-heading">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold text-accent-fg">Taste Compare</p>
-          <h2
-            id="compare-result-heading"
-            ref={headingRef}
-            tabIndex={-1}
-            className="mt-1 scroll-mt-24 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl"
-          >
-            Your film twin score
-          </h2>
-        </div>
-        <button type="button" onClick={onChangePicks} className={SECONDARY_BUTTON_CLASS}>
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Change picks
-        </button>
-      </div>
-
-      <div className="mt-5 grid grid-cols-1 gap-6 rounded-xl border border-black/10 bg-surface p-5 dark:border-white/10 sm:p-7 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10">
+    <div>
+      <div className="grid grid-cols-1 gap-6 rounded-xl border border-black/10 bg-surface p-5 dark:border-white/10 sm:p-7 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10">
         <div>
           <p className="font-display text-6xl font-bold leading-none tracking-tight text-ink tabular-nums sm:text-7xl">
             {result.score}
@@ -310,6 +280,6 @@ export function CompareResult({
           </div>
         </div>
       </section>
-    </section>
+    </div>
   );
 }
