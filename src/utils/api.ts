@@ -93,11 +93,12 @@ export async function logoutAccount() {
   return apiFetch<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
 }
 
-export async function fetchLiveMovieSearch(query: string, genre?: string) {
+export async function fetchLiveMovieSearch(query: string, genres: string[] = []) {
   const params = new URLSearchParams();
   if (query.trim()) params.set('q', query.trim());
-  if (genre?.trim()) params.set('genre', genre.trim());
-  return apiFetch<{ results: Movie[]; source: 'tmdb' | 'cache' | 'curated' }>(
+  const genreList = genres.map((genre) => genre.trim()).filter(Boolean);
+  if (genreList.length > 0) params.set('genre', genreList.join(','));
+  return apiFetch<{ results: Movie[]; source: 'tmdb' | 'cache' }>(
     `/api/movies/search?${params.toString()}`,
   );
 }

@@ -48,7 +48,13 @@ export function BrowseFilterDialog({
       onRequireAuth();
       return;
     }
-    setUseLiveApi((prev) => !prev);
+    const next = !useLiveApi;
+    setUseLiveApi(next);
+    if (next) {
+      // Runtime and studio data are not available for live TMDB matches.
+      setLength('all');
+      setStudio('all');
+    }
   }
 
   function resetDraft() {
@@ -61,14 +67,21 @@ export function BrowseFilterDialog({
   }
 
   function applyDraft() {
-    onApply({ query, genres, length, studio, minScore, useLiveApi });
+    onApply({
+      query,
+      genres,
+      length: useLiveApi ? 'all' : length,
+      studio: useLiveApi ? 'all' : studio,
+      minScore,
+      useLiveApi,
+    });
   }
 
   return (
     <OverlayDialog
       titleId="browse-filter-title"
       title="Search & filter"
-      description="Find something specific on the shelf. Results update when you apply."
+      description="Find something specific. Results update when you apply."
       onClose={onClose}
       initialFocusSelector="#browse-search"
       footer={
@@ -120,7 +133,7 @@ export function BrowseFilterDialog({
             }}
             placeholder={
               useLiveApi
-                ? 'Search films beyond the Kaze shelf...'
+                ? 'Search TMDB by title, genre, or mood...'
                 : 'Search title, director, studio, genre, or mood...'
             }
             className="h-11 w-full rounded-lg border border-black/12 bg-surface pl-10 pr-12 text-sm text-ink placeholder:text-faint focus:border-accent dark:border-white/12"
@@ -155,48 +168,52 @@ export function BrowseFilterDialog({
           </button>
           <p className="text-xs text-muted">
             {useLiveApi
-              ? 'Live TMDB results replace the curated shelf while a search is active.'
-              : 'Off searches the hand-picked Kaze collection.'}
+              ? 'Mood and genre words browse TMDB by genre; other text searches titles and keywords. Blank finds popular titles. Runtime and studio filters are hidden for live results.'
+              : 'Off searches the hand-picked Kaze collection by title, director, genre, or mood.'}
           </p>
         </div>
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <div>
-          <label htmlFor="filter-length" className="block text-xs font-medium text-muted">
-            Runtime
-          </label>
-          <select
-            id="filter-length"
-            value={length}
-            onChange={(e) => setLength(e.target.value as LengthFilter)}
-            className="mt-1.5 h-11 w-full rounded-lg border border-black/12 bg-surface-raised px-3 text-xs text-ink dark:border-white/12"
-          >
-            <option value="all">Any runtime</option>
-            <option value="short">Short (under 100 min)</option>
-            <option value="standard">Standard (100 to 160 min)</option>
-            <option value="long">Long (over 160 min)</option>
-          </select>
-        </div>
+        {!useLiveApi && (
+          <>
+            <div>
+              <label htmlFor="filter-length" className="block text-xs font-medium text-muted">
+                Runtime
+              </label>
+              <select
+                id="filter-length"
+                value={length}
+                onChange={(e) => setLength(e.target.value as LengthFilter)}
+                className="mt-1.5 h-11 w-full rounded-lg border border-black/12 bg-surface-raised px-3 text-xs text-ink dark:border-white/12"
+              >
+                <option value="all">Any runtime</option>
+                <option value="short">Short (under 100 min)</option>
+                <option value="standard">Standard (100 to 160 min)</option>
+                <option value="long">Long (over 160 min)</option>
+              </select>
+            </div>
 
-        <div>
-          <label htmlFor="filter-studio" className="block text-xs font-medium text-muted">
-            Production company
-          </label>
-          <select
-            id="filter-studio"
-            value={studio}
-            onChange={(e) => setStudio(e.target.value)}
-            className="mt-1.5 h-11 w-full rounded-lg border border-black/12 bg-surface-raised px-3 text-xs text-ink dark:border-white/12"
-          >
-            <option value="all">All production companies</option>
-            {ALL_PRODUCTION_COMPANIES.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
-          </select>
-        </div>
+            <div>
+              <label htmlFor="filter-studio" className="block text-xs font-medium text-muted">
+                Production company
+              </label>
+              <select
+                id="filter-studio"
+                value={studio}
+                onChange={(e) => setStudio(e.target.value)}
+                className="mt-1.5 h-11 w-full rounded-lg border border-black/12 bg-surface-raised px-3 text-xs text-ink dark:border-white/12"
+              >
+                <option value="all">All production companies</option>
+                {ALL_PRODUCTION_COMPANIES.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </>
+        )}
 
         <div className="sm:col-span-2">
           <label

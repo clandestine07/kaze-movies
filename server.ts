@@ -8,6 +8,7 @@ import type { PoolClient } from 'pg';
 import { createServer as createViteServer } from 'vite';
 import { CATALOG } from './src/data/catalog.ts';
 import { DEFAULT_TASTE_PROFILE } from './src/data/collections.ts';
+import { resolveLiveSearchPlan, TMDB_GENRE_NAMES } from './src/utils/liveSearch.ts';
 import { asyncHandler, createRateLimiter } from './server/http.ts';
 import { createReviewsRouter } from './server/routes/reviews.ts';
 import {
@@ -1368,34 +1369,13 @@ app.post(
 app.use('/api/reviews', createReviewsRouter());
 
 // ---------------------------------------------------------------------------
-// SSRF-safe Live Movie Proxy (TMDB primary -> curated catalog fallback)
+// SSRF-safe Live Movie Proxy (TMDB search/discover + cache)
 // ---------------------------------------------------------------------------
 
 const CURATED_BY_TMDB_ID = new Map<number, Movie>();
 for (const item of CATALOG) {
   if (typeof item.tmdbId === 'number') CURATED_BY_TMDB_ID.set(item.tmdbId, item);
 }
-
-const TMDB_GENRE_NAMES: Record<number, string> = {
-  28: 'Action',
-  12: 'Adventure',
-  16: 'Animation',
-  35: 'Comedy',
-  80: 'Crime',
-  99: 'Documentary',
-  18: 'Drama',
-  10751: 'Family',
-  14: 'Fantasy',
-  36: 'History',
-  27: 'Horror',
-  10402: 'Music',
-  9648: 'Mystery',
-  10749: 'Romance',
-  878: 'Sci-Fi',
-  53: 'Thriller',
-  10752: 'War',
-  37: 'Western',
-};
 
 interface TmdbSearchResult {
   id: number;
@@ -1488,8 +1468,15 @@ function mapTmdbToMovie(item: TmdbSearchResult): Movie | null {
   };
 }
 
-async function queryTmdb(q: string, genre: string): Promise<Movie[]> {
-  if (!isTmdbConfigured()) return [];
+type TmdbQueryOutcome =
+  | { ok: true; results: Movie[] }
+  | { ok: false };
+
+async function queryTmdb(q: string, genres: string[]): Promise<TmdbQueryOutcome> {
+  if (!isTmdbConfigured()) return { ok: false };
+  const plan = resolveLiveSearchPlan(q, genres);
+  if (plan.kind === 'unknown-genre') return { ok: true, results: [] };
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), UPSTREAM_CONFIG.tmdbSearchTimeoutMs);
   try {
@@ -1498,25 +1485,44 @@ async function queryTmdb(q: string, genre: string): Promise<Movie[]> {
       language: 'en-US',
       page: '1',
     };
-    if (q) params.query = q;
-    if (genre) {
-      const genreId = Object.entries(TMDB_GENRE_NAMES).find(
-        ([, name]) => name.toLowerCase() === genre.toLowerCase(),
-      )?.[0];
-      if (genreId) params.with_genres = genreId;
+    let endpoint: string;
+    let postFilterGenres: string[];
+    if (plan.kind === 'discover') {
+      endpoint = '/discover/movie';
+      params.sort_by = 'popularity.desc';
+      params['vote_count.gte'] = plan.genreIds.length > 0 ? '50' : '25';
+      if (plan.genreIds.length > 0) {
+        params.with_genres = plan.genreIds.join(plan.genreMode === 'any' ? '|' : ',');
+      }
+      postFilterGenres = plan.postFilterGenres;
+    } else {
+      // TMDB's /search/movie matches titles and keywords and ignores
+      // with_genres, so genre filtering happens after mapping below.
+      endpoint = '/search/movie';
+      params.query = plan.query;
+      postFilterGenres = plan.postFilterGenres;
     }
-    const res = await fetch(tmdbUrl('/search/movie', params), {
+
+    const res = await fetch(tmdbUrl(endpoint, params), {
       signal: controller.signal,
       redirect: 'error',
       headers: tmdbHeaders(),
     });
-    if (!res.ok) return [];
+    if (!res.ok) return { ok: false };
     const payload = (await res.json()) as { results?: TmdbSearchResult[] };
-    return (payload.results ?? [])
+    let movies = (payload.results ?? [])
       .map(mapTmdbToMovie)
       .filter((item): item is Movie => Boolean(item));
+    if (postFilterGenres.length > 0) {
+      movies = movies.filter((movie) =>
+        postFilterGenres.every((genre) =>
+          movie.genres.some((genreName) => genreName.toLowerCase() === genre.toLowerCase()),
+        ),
+      );
+    }
+    return { ok: true, results: movies };
   } catch {
-    return [];
+    return { ok: false };
   } finally {
     clearTimeout(timeout);
   }
@@ -1587,16 +1593,27 @@ app.post('/api/movies/posters', searchLimiter, asyncHandler(async (req, res) => 
 
 app.get('/api/movies/search', searchLimiter, asyncHandler(async (req, res) => {
   const q = sanitizeTextInput(String(req.query.q ?? ''), SEARCH_CONFIG.queryMaxLength);
-  const genre = sanitizeTextInput(String(req.query.genre ?? ''), SEARCH_CONFIG.genreMaxLength);
+  const genres = String(req.query.genre ?? '')
+    .split(',')
+    .map((token) => sanitizeTextInput(token.trim(), SEARCH_CONFIG.genreMaxLength))
+    .filter(Boolean)
+    .slice(0, 8);
 
-  if (q.length < SEARCH_CONFIG.minQueryLength && genre.length < SEARCH_CONFIG.minQueryLength) {
+  if (q.length > 0 && q.length < SEARCH_CONFIG.minQueryLength && genres.length === 0) {
     res
       .status(400)
       .json({ error: `Enter at least ${SEARCH_CONFIG.minQueryLength} characters or choose a genre filter.` });
     return;
   }
 
-  const cacheKey = `${q.toLowerCase()}|${genre.toLowerCase()}`;
+  if (!FEATURES_CONFIG.liveSearchEnabled || !isTmdbConfigured()) {
+    res.status(503).json({
+      error: 'Live web search is unavailable right now. Showing Kaze shelf matches instead.',
+    });
+    return;
+  }
+
+  const cacheKey = `${q.toLowerCase()}|${genres.map((g) => g.toLowerCase()).join(',')}`;
   const cached = searchCache.get(cacheKey);
   if (cached && Date.now() < cached.expiresAt) {
     cacheHits += 1;
@@ -1604,33 +1621,22 @@ app.get('/api/movies/search', searchLimiter, asyncHandler(async (req, res) => {
     return;
   }
 
-  const curatedMatches = CATALOG.filter((a) => {
-    const textOk =
-      !q ||
-      a.title.toLowerCase().includes(q.toLowerCase()) ||
-      a.originalTitle.toLowerCase().includes(q.toLowerCase()) ||
-      a.production.toLowerCase().includes(q.toLowerCase()) ||
-      a.genres.some((g) => g.toLowerCase().includes(q.toLowerCase())) ||
-      a.themes.some((t) => t.toLowerCase().includes(q.toLowerCase()));
-    const genreOk =
-      !genre || a.genres.some((g) => g.toLowerCase() === genre.toLowerCase());
-    return textOk && genreOk;
-  });
-
-  if (FEATURES_CONFIG.liveSearchEnabled && isTmdbConfigured()) {
-    const tmdbResults = await queryTmdb(q, genre);
-    if (tmdbResults.length > 0) {
-      if (searchCache.size >= MAX_CACHE_ENTRIES) {
-        const oldestKey = searchCache.keys().next().value;
-        if (oldestKey) searchCache.delete(oldestKey);
-      }
-      searchCache.set(cacheKey, { results: tmdbResults, expiresAt: Date.now() + CACHE_TTL_MS });
-      res.json({ results: tmdbResults, source: 'tmdb' });
-      return;
-    }
+  const outcome = await queryTmdb(q, genres);
+  if (!outcome.ok) {
+    res.status(503).json({
+      error: 'Live web search is unavailable right now. Showing Kaze shelf matches instead.',
+    });
+    return;
   }
 
-  res.json({ results: curatedMatches, source: 'curated' });
+  if (outcome.results.length > 0) {
+    if (searchCache.size >= MAX_CACHE_ENTRIES) {
+      const oldestKey = searchCache.keys().next().value;
+      if (oldestKey) searchCache.delete(oldestKey);
+    }
+    searchCache.set(cacheKey, { results: outcome.results, expiresAt: Date.now() + CACHE_TTL_MS });
+  }
+  res.json({ results: outcome.results, source: 'tmdb' });
 }));
 
 // Unknown API routes always return JSON (never the SPA HTML shell).

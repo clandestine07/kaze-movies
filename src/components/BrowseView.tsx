@@ -1,9 +1,10 @@
-import { Bookmark, Check, LayoutGrid, List, SlidersHorizontal, Star, X } from 'lucide-react';
+import { Bookmark, Check, Globe, LayoutGrid, List, SlidersHorizontal, Star, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { SEARCH_CONFIG } from '../config/app.config';
 import { ALL_GENRES } from '../data/catalog';
 import type { Movie, LibraryEntry } from '../types/movie';
 import { fetchLiveMovieSearch } from '../utils/api';
+import { matchesCatalogQuery } from '../utils/search';
 import {
   BrowseFilterDialog,
   type BrowseFilterValues,
@@ -52,24 +53,32 @@ export function BrowseView({
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [useLiveApi, setUseLiveApi] = useState(false);
-  const [liveResults, setLiveResults] = useState<Movie[] | null>(null);
+  const [liveResults, setLiveResults] = useState<{ key: string; results: Movie[] } | null>(null);
   const [isSearchingLive, setIsSearchingLive] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
+  const [liveRetry, setLiveRetry] = useState(0);
 
   // Keep the input in step with the address bar (deep links, back/forward).
   useEffect(() => {
     setQuery((prev) => (prev === initialQuery ? prev : initialQuery));
   }, [initialQuery]);
 
-  const activeGenreForLive = selectedGenres[0] ?? '';
+  const trimmedQuery = query.trim();
+  const genreKey = selectedGenres.join('|');
+  const liveKey = `${trimmedQuery.toLowerCase()}|${genreKey}`;
+  const shortLiveQuery =
+    trimmedQuery.length > 0 &&
+    trimmedQuery.length < SEARCH_CONFIG.minQueryLength &&
+    selectedGenres.length === 0;
 
   useEffect(() => {
-    const trimmed = query.trim();
-    if (
-      !useLiveApi ||
-      !isSignedIn ||
-      (trimmed.length < SEARCH_CONFIG.minQueryLength && !activeGenreForLive)
-    ) {
+    if (!useLiveApi || !isSignedIn) {
+      setLiveResults(null);
+      setLiveError(null);
+      setIsSearchingLive(false);
+      return;
+    }
+    if (shortLiveQuery) {
       setLiveResults(null);
       setLiveError(null);
       setIsSearchingLive(false);
@@ -81,12 +90,13 @@ export function BrowseView({
     // query are not presented as if they match the new input.
     setIsSearchingLive(true);
     setLiveError(null);
+    const requestKey = liveKey;
     const timer = setTimeout(async () => {
-      const res = await fetchLiveMovieSearch(trimmed, activeGenreForLive);
+      const res = await fetchLiveMovieSearch(trimmedQuery, selectedGenres);
       if (cancelled) return;
       setIsSearchingLive(false);
       if (res.ok) {
-        setLiveResults(res.data.results);
+        setLiveResults({ key: requestKey, results: res.data.results });
       } else {
         setLiveError(res.error);
         setLiveResults(null);
@@ -97,10 +107,19 @@ export function BrowseView({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, useLiveApi, isSignedIn, activeGenreForLive]);
+  }, [trimmedQuery, genreKey, liveKey, useLiveApi, isSignedIn, shortLiveQuery, liveRetry]);
 
-  const usingLiveResults = useLiveApi && isSignedIn && liveResults !== null;
-  const baseList = usingLiveResults && liveResults ? liveResults : catalog;
+  const activeLiveResults =
+    liveResults && liveResults.key === liveKey ? liveResults.results : null;
+  const usingLiveResults = useLiveApi && isSignedIn && activeLiveResults !== null;
+  const baseList = usingLiveResults && activeLiveResults ? activeLiveResults : catalog;
+  const awaitingLive =
+    useLiveApi &&
+    isSignedIn &&
+    !shortLiveQuery &&
+    !liveError &&
+    activeLiveResults === null;
+  const showLiveLoading = !shortLiveQuery && (isSearchingLive || awaitingLive);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -108,18 +127,8 @@ export function BrowseView({
       .filter((movie) => {
         // Local text matching applies whenever we are showing the curated
         // catalog: local search, short queries, and web-search error fallback.
-        if (!usingLiveResults && q) {
-          const hay = [
-            movie.title,
-            movie.originalTitle,
-            movie.production,
-            movie.director,
-            ...movie.genres,
-            ...movie.themes,
-          ]
-            .join(' ')
-            .toLowerCase();
-          if (!hay.includes(q)) return false;
+        if (!usingLiveResults && q && !matchesCatalogQuery(movie, q)) {
+          return false;
         }
         if (
           selectedGenres.length > 0 &&
@@ -129,15 +138,18 @@ export function BrowseView({
         ) {
           return false;
         }
-        if (studio !== 'all') {
+        // Studio and runtime are only known for Kaze shelf titles.
+        if (!usingLiveResults && studio !== 'all') {
           const candidateStudio = movie.production.toLowerCase();
           const studioParts = studio.split(' / ').map((part) => part.toLowerCase());
           if (!studioParts.some((part) => candidateStudio.includes(part))) return false;
         }
         if (movie.score < minScore) return false;
-        if (lengthFilter === 'short' && (movie.runtimeMin <= 0 || movie.runtimeMin >= 100)) return false;
-        if (lengthFilter === 'standard' && (movie.runtimeMin < 100 || movie.runtimeMin > 160)) return false;
-        if (lengthFilter === 'long' && movie.runtimeMin <= 160) return false;
+        if (!usingLiveResults) {
+          if (lengthFilter === 'short' && (movie.runtimeMin <= 0 || movie.runtimeMin >= 100)) return false;
+          if (lengthFilter === 'standard' && (movie.runtimeMin < 100 || movie.runtimeMin > 160)) return false;
+          if (lengthFilter === 'long' && movie.runtimeMin <= 160) return false;
+        }
         return true;
       })
       .sort((a, b) => {
@@ -174,12 +186,26 @@ export function BrowseView({
     setLiveError(null);
   }
 
+  function turnOffLiveSearch() {
+    setUseLiveApi(false);
+    setLiveResults(null);
+    setLiveError(null);
+  }
+
+  function enableLiveSearch() {
+    if (!isSignedIn) {
+      onRequireAuth();
+      return;
+    }
+    setUseLiveApi(true);
+  }
+
   function applyFilters(values: BrowseFilterValues) {
     setQuery(values.query);
     if (values.query !== query) onQueryChange(values.query);
     setSelectedGenres(values.genres);
-    setLengthFilter(values.length);
-    setStudio(values.studio);
+    setLengthFilter(values.useLiveApi ? 'all' : values.length);
+    setStudio(values.useLiveApi ? 'all' : values.studio);
     setMinScore(values.minScore);
     setUseLiveApi(values.useLiveApi);
     setFiltersOpen(false);
@@ -237,7 +263,7 @@ export function BrowseView({
       key: 'live',
       label: 'Beyond Kaze',
       ariaLabel: 'Turn off web search',
-      onRemove: () => setUseLiveApi(false),
+      onRemove: turnOffLiveSearch,
     });
   }
 
@@ -338,40 +364,81 @@ export function BrowseView({
       {/* Results header */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
         <p role="status" aria-live="polite" className="tabular-nums">
-          {isSearchingLive
+          {showLiveLoading
             ? 'Searching across the web...'
             : usingLiveResults
               ? `${filtered.length} ${filtered.length === 1 ? 'title' : 'titles'} found across the web`
-              : `${filtered.length} ${filtered.length === 1 ? 'title' : 'titles'}`}
+              : useLiveApi && shortLiveQuery && !liveError
+                ? `Type at least ${SEARCH_CONFIG.minQueryLength} characters or pick a genre to search the web`
+                : `${filtered.length} ${filtered.length === 1 ? 'title' : 'titles'}`}
         </p>
       </div>
 
       {liveError && (
-        <p
+        <div
           role="alert"
-          className="mt-3 rounded-lg border border-accent/30 bg-accent/10 px-4 py-2.5 text-xs text-accent-fg"
+          className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent/10 px-4 py-2.5 text-xs text-accent-fg"
         >
-          {liveError}
-        </p>
+          <span>{liveError}</span>
+          <button
+            type="button"
+            onClick={() => setLiveRetry((count) => count + 1)}
+            className="inline-flex min-h-11 items-center rounded-md border border-accent/30 px-3 font-medium transition-colors hover:bg-accent/10"
+          >
+            Try web search again
+          </button>
+        </div>
       )}
 
       {/* Results */}
-      {isSearchingLive ? (
+      {showLiveLoading ? (
         <p className="mt-10 text-sm text-muted">Looking beyond the Kaze shelf...</p>
       ) : filtered.length === 0 ? (
         <div className="mt-10 rounded-xl border border-dashed border-black/15 px-6 py-16 text-center dark:border-white/15">
-          <h2 className="font-display text-xl font-semibold text-ink">No titles match these filters</h2>
+          <h2 className="font-display text-xl font-semibold text-ink">
+            {usingLiveResults ? 'No web titles match these filters' : 'No titles match these filters'}
+          </h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
-            Try fewer genres, a lower minimum rating, or turn on web search to look beyond the
-            Kaze shelf.
+            {usingLiveResults
+              ? 'TMDB returned no titles for this search and filter combination. Try a different search term, fewer genres, or a lower minimum rating.'
+              : useLiveApi
+                ? liveError
+                  ? 'Live web search could not be reached right now. Kaze can still search the shelf by title, director, mood, or genre.'
+                  : shortLiveQuery
+                    ? `Web search needs at least ${SEARCH_CONFIG.minQueryLength} characters. Keep typing, or reset to browse the Kaze shelf.`
+                    : 'Try a different title, director, mood, or genre, or lower the minimum rating.'
+                : 'Try a different title, director, mood, or genre, or turn on web search to look beyond the Kaze shelf.'}
           </p>
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="mt-6 inline-flex h-11 items-center rounded-lg bg-accent-strong px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-strong-hover"
-          >
-            Reset all filters
-          </button>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+            {usingLiveResults ? (
+              <button
+                type="button"
+                onClick={turnOffLiveSearch}
+                className="inline-flex h-11 items-center rounded-lg bg-accent-strong px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-strong-hover"
+              >
+                Search the Kaze shelf instead
+              </button>
+            ) : !useLiveApi ? (
+              <button
+                type="button"
+                onClick={enableLiveSearch}
+                className="inline-flex h-11 items-center rounded-lg bg-accent-strong px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-strong-hover"
+              >
+                Search beyond Kaze
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={clearFilters}
+              className={`inline-flex h-11 items-center rounded-lg px-4 text-xs font-semibold transition-colors ${
+                usingLiveResults || !useLiveApi
+                  ? 'border border-black/12 bg-surface text-ink hover:bg-black/5 dark:border-white/12 dark:hover:bg-white/6'
+                  : 'bg-accent-strong text-white hover:bg-accent-strong-hover'
+              }`}
+            >
+              Reset all filters
+            </button>
+          </div>
         </div>
       ) : viewMode === 'grid' ? (
         <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-5">

@@ -9,7 +9,7 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/utils/validation.test.ts src/utils/recommender.test.ts src/utils/routing.test.ts",
+    "test": "tsx --test src/utils/validation.test.ts src/utils/recommender.test.ts src/utils/routing.test.ts src/utils/search.test.ts src/utils/liveSearch.test.ts",
     "test:integration": "npm run build && tsx scripts/integration-test.ts",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
