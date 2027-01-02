@@ -182,7 +182,7 @@ export function CompareView({
                 link.
               </p>
               <p className="mt-1 text-xs text-muted">
-                Your link carries only the films you pick — nothing else.
+                Your link carries only the films you pick. Nothing else.
               </p>
             </div>
           ) : (
@@ -226,8 +226,8 @@ export function CompareView({
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-ink-soft sm:text-base">
           They picked {inviterPicks.length} favorite {inviterPicks.length === 1 ? 'film' : 'films'}.
-          Pick 3–5 of your own — no account needed — to see your compatibility score, what you
-          share, and films you would both love.
+          Pick 3–5 of your own to see your compatibility score, what you share, and films you would
+          both love. No account needed.
         </p>
       </header>
 

@@ -342,7 +342,7 @@ export function DiscoverView({
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
               Pick 3–5 films you love, share a link, and see how your taste lines up with a
-              friend&apos;s — no account needed to compare.
+              friend&apos;s. No account needed to compare.
             </p>
           </div>
           <button

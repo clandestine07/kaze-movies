@@ -98,9 +98,7 @@ export function CompareResult({
         </div>
 
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
-            How you line up
-          </h3>
+          <h3 className="text-sm font-semibold text-ink">How you line up</h3>
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
             {BREAKDOWN_ROWS.map(({ key, label }) => {
               const value = result.breakdown[key];
@@ -200,7 +198,7 @@ export function CompareResult({
 
         {result.bothWouldLove.length === 0 ? (
           <p className="mt-4 text-sm text-muted">
-            You two have cleared the shelf — no unpicked films left to suggest.
+            You two have cleared the shelf. No unpicked films left to suggest.
           </p>
         ) : (
           <div className="mt-5 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">

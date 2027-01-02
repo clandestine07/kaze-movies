@@ -105,7 +105,7 @@ export function CompareShareLink({
       </span>
       {error && (
         <p role="alert" className="mt-2 text-xs leading-relaxed text-accent-fg">
-          Copy failed — select the link above and copy it manually.
+          Copy the compare link manually.
         </p>
       )}
     </div>
