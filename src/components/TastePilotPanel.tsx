@@ -1,4 +1,4 @@
-import { Sparkles, RefreshCw } from 'lucide-react';
+import { Compass, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AI_UI_CONFIG } from '../config/app.config';
 import type { Movie } from '../types/movie';
@@ -45,7 +45,7 @@ function PlanStepCard({
         <PosterArt movie={step.movie} variant="poster" compact />
       </button>
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-medium uppercase tracking-wide text-accent">{label}</p>
+        <p className="text-[11px] font-medium tracking-wide text-accent">{label}</p>
         <button
           type="button"
           onClick={() => onSelectMovie(step.movie)}
@@ -108,9 +108,9 @@ export function TastePilotPanel({ catalog = [], onSelectMovie }: TastePilotPanel
     <div className="mt-8 space-y-6">
       <div className="rounded-xl border border-black/10 bg-surface p-6 dark:border-white/10 ">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-accent" aria-hidden="true" />
+          <Compass className="h-5 w-5 text-accent" aria-hidden="true" />
           <h2 className="font-display text-lg font-bold text-ink ">
-            TastePilot — plan my watch session
+            TastePilot: plan my watch session
           </h2>
         </div>
         <p className="mt-1 text-sm text-muted ">
@@ -225,7 +225,7 @@ export function TastePilotPanel({ catalog = [], onSelectMovie }: TastePilotPanel
           disabled={loading}
           className="mt-2 inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
         >
-          {loading ? <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
+          {loading ? <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Compass className="h-4 w-4" aria-hidden="true" />}
           {loading ? 'Planning…' : 'Plan my session'}
         </button>
         {error && (

@@ -2,6 +2,7 @@ import { AlertTriangle, Trash2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { UserAccount } from '../types/movie';
 import { deleteAccount } from '../utils/api';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface DeleteAccountModalProps {
   user: UserAccount;
@@ -13,6 +14,9 @@ export function DeleteAccountModal({ user, onClose, onDeleted }: DeleteAccountMo
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const dialogRef = useDialogFocus(() => {
+    if (!submitting) onClose();
+  });
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -37,6 +41,8 @@ export function DeleteAccountModal({ user, onClose, onDeleted }: DeleteAccountMo
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="delete-account-title"
@@ -71,7 +77,7 @@ export function DeleteAccountModal({ user, onClose, onDeleted }: DeleteAccountMo
           </p>
           <ul className="list-inside list-disc space-y-1 text-[13px]">
             <li>Your library, custom lists and taste profile</li>
-            <li>All active sessions — you will be signed out everywhere</li>
+            <li>All active sessions: you will be signed out everywhere</li>
             <li>Your reviews stay published but lose their author link</li>
           </ul>
           <p className="text-[13px] font-medium text-accent-fg ">

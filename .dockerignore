@@ -12,3 +12,6 @@ README.md
 DECISION.md
 FLOW.md
 docker-compose.yml
+infra/
+.opencode/
+.github/

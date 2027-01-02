@@ -163,7 +163,7 @@ async function startServer(): Promise<{ child: ChildProcess; base: string }> {
       MAIL_API_KEY: 'test-mail-key',
       MAIL_BASE_URL: `http://127.0.0.1:${mailStubPort}`,
       MAIL_FROM: 'Kaze <onboarding@resend.dev>',
-      EMAIL_OTP_SECRET: 'integration-test-otp-secret',
+      EMAIL_OTP_SECRET: 'integration-test-otp-secret-with-padding',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -398,8 +398,8 @@ async function main(): Promise<void> {
   assert(!('token' in (r.json ?? {})), 'session token is never exposed in JSON body');
   const setCookie = r.setCookie ?? '';
   assert(
-    /HttpOnly/i.test(setCookie) && /SameSite=Lax/i.test(setCookie) && /Max-Age=86400/i.test(setCookie),
-    'session cookie is HttpOnly + SameSite=Lax + 24h',
+    /HttpOnly/i.test(setCookie) && /SameSite=Lax/i.test(setCookie) && /Max-Age=86400/i.test(setCookie) && /Secure/i.test(setCookie),
+    'session cookie is HttpOnly + SameSite=Lax + Secure (prod) + 24h',
   );
   const cookie = cookiePair(setCookie);
   const rawToken = decodeURIComponent(cookie.slice('kaze_session='.length));
@@ -438,11 +438,23 @@ async function main(): Promise<void> {
   ]);
   assert(rawTokenRows.rowCount === 0, 'raw session token never appears in the database');
 
-  // 4) Unique email enforced (OTP request refuses already-registered emails)
+  // 4) OTP request never reveals registration state (no enumeration oracle):
+  //    an already-registered email gets the same generic 200 and no code/mail.
   r = await request('POST', '/api/auth/register/request-otp', {
     body: { email: email.toUpperCase() },
   });
-  assert(r.status === 409, 'duplicate email (case-insensitive) -> 409 at OTP request');
+  assert(
+    r.status === 200 && r.json?.ok === true,
+    'OTP request for registered email -> generic 200 (no enumeration)',
+  );
+  const liveOtps = await testPool.query(
+    'SELECT count(*)::int AS count FROM email_otps WHERE lower(email) = $1 AND consumed_at IS NULL',
+    [email],
+  );
+  assert(
+    liveOtps.rows[0]?.count === 0,
+    'no OTP code is issued for an already-registered email',
+  );
 
   // 5) Authenticated baseline
   r = await request('GET', '/api/auth/me', { cookie });
@@ -599,8 +611,8 @@ async function main(): Promise<void> {
   assert(
     r.status === 201 &&
       r.json?.review?.authorName === 'Persistence Tester' &&
-      r.json?.review?.authorId === user.id,
-    'review author identity comes only from the session',
+      !('authorId' in (r.json?.review ?? {})),
+    'review author comes from session and author id is never exposed via API',
   );
   const reviewId = r.json?.review?.id as string;
   const dbReview = await testPool.query('SELECT author_id, author_name FROM reviews WHERE id = $1', [
@@ -616,8 +628,9 @@ async function main(): Promise<void> {
   assert(
     r.status === 200 &&
       duneReviews.some((review) => review.id === reviewId) &&
-      duneReviews.some((review) => review.id === 'rev-1'),
-    'review listing combines persisted user review + seeded editorial review',
+      duneReviews.some((review) => review.id === 'rev-1') &&
+      duneReviews.every((review) => !('authorId' in review)),
+    'review listing combines persisted + seeded reviews and exposes no author ids',
   );
 
   // 8) Cross-origin mutation blocked

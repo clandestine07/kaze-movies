@@ -66,6 +66,8 @@ export function PosterArt({ movie, variant = 'poster', compact = false, decorati
         srcSet={responsive.srcSet}
         sizes={responsive.sizes}
         alt={`${movie.title} artwork`}
+        width={isHeroLike ? 1280 : 500}
+        height={isHeroLike ? 720 : 750}
         referrerPolicy="no-referrer"
         loading={imgLoading}
         decoding="async"

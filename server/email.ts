@@ -52,6 +52,7 @@ export async function sendRegistrationOtp(email: string, code: string): Promise<
     const res = await fetch(`${MAIL_CONFIG.baseUrl}/emails`, {
       method: 'POST',
       signal: controller.signal,
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`,

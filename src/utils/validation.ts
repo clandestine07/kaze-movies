@@ -295,6 +295,9 @@ export function sanitizeExternalUrl(raw: string | undefined | null): string | nu
 }
 
 export function sanitizeTextInput(raw: string, maxLength: number): string {
+  // WARNING: strips control chars + truncates ONLY. This is NOT an HTML
+  // sanitizer — `<>"'` survive untouched. Safety for user/AI text in the UI
+  // rests on React text-node escaping + CSP, never on this function alone.
   // Remove ASCII control characters (except newlines and tabs) and trim
   const cleaned = raw
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')

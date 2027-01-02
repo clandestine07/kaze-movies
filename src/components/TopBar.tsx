@@ -163,7 +163,7 @@ export function TopBar({
               type="button"
               onClick={() => onNavigate(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`min-h-[36px] rounded-md px-2.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-[44px] rounded-md px-2.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                 active
                   ? 'text-accent'
                   : 'text-muted '
