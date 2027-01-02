@@ -1,5 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
+const dialogStack: symbol[] = [];
+
 const FOCUSABLE_SELECTOR = [
   'a[href]',
   'button:not([disabled])',
@@ -17,12 +19,17 @@ const FOCUSABLE_SELECTOR = [
  * - locks background scroll
  * - restores focus to the trigger element on close
  */
-export function useDialogFocus(onClose: () => void): RefObject<HTMLDivElement | null> {
+export function useDialogFocus(
+  onClose: () => void,
+  initialFocusSelector?: string,
+): RefObject<HTMLDivElement | null> {
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
   useEffect(() => {
+    const dialogId = Symbol('dialog');
+    dialogStack.push(dialogId);
     const dialog = dialogRef.current;
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
@@ -36,9 +43,13 @@ export function useDialogFocus(onClose: () => void): RefObject<HTMLDivElement | 
     };
 
     const focusables = getFocusable();
-    (focusables[0] ?? dialog)?.focus({ preventScroll: true });
+    const preferred = initialFocusSelector
+      ? dialog?.querySelector<HTMLElement>(initialFocusSelector)
+      : null;
+    (preferred ?? focusables[0] ?? dialog)?.focus({ preventScroll: true });
 
     function handleKeyDown(e: KeyboardEvent) {
+      if (dialogStack[dialogStack.length - 1] !== dialogId) return;
       if (e.key === 'Escape') {
         e.stopPropagation();
         onCloseRef.current();
@@ -68,6 +79,8 @@ export function useDialogFocus(onClose: () => void): RefObject<HTMLDivElement | 
     document.addEventListener('keydown', handleKeyDown, true);
     return () => {
       document.removeEventListener('keydown', handleKeyDown, true);
+      const stackIndex = dialogStack.indexOf(dialogId);
+      if (stackIndex >= 0) dialogStack.splice(stackIndex, 1);
       document.body.style.overflow = previousOverflow;
       if (previouslyFocused && document.contains(previouslyFocused)) {
         previouslyFocused.focus({ preventScroll: true });

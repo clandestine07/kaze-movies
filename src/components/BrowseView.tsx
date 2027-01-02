@@ -1,71 +1,105 @@
-import { Bookmark, Check, Globe, LayoutGrid, List, Search, SlidersHorizontal, Star, X } from 'lucide-react';
+import { Bookmark, Check, Globe, LayoutGrid, List, SlidersHorizontal, Star, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { SEARCH_CONFIG } from '../config/app.config';
-import { ALL_GENRES, ALL_PRODUCTION_COMPANIES } from '../data/catalog';
+import { ALL_GENRES } from '../data/catalog';
 import type { Movie, LibraryEntry } from '../types/movie';
 import { fetchLiveMovieSearch } from '../utils/api';
+import { matchesCatalogQuery } from '../utils/search';
+import {
+  BrowseFilterDialog,
+  type BrowseFilterValues,
+  type LengthFilter,
+} from './BrowseFilterDialog';
 import { MovieCard } from './MovieCard';
 import { PosterArt } from './PosterArt';
 
 interface BrowseViewProps {
   catalog: Movie[];
   library: Record<string, LibraryEntry>;
+  isSignedIn: boolean;
+  initialQuery: string;
+  onQueryChange: (query: string) => void;
   onSelectMovie: (movie: Movie) => void;
   onQuickToggle: (movie: Movie) => void;
+  onRequireAuth: () => void;
 }
 
 type SortOption = 'score' | 'popularity' | 'newest' | 'shortest';
-type LengthFilter = 'all' | 'short' | 'standard' | 'long';
+
+const RUNTIME_LABELS: Record<LengthFilter, string> = {
+  all: '',
+  short: 'Under 100 min',
+  standard: '100-160 min',
+  long: 'Over 160 min',
+};
 
 export function BrowseView({
   catalog,
   library,
+  isSignedIn,
+  initialQuery,
+  onQueryChange,
   onSelectMovie,
   onQuickToggle,
+  onRequireAuth,
 }: BrowseViewProps) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
   const [lengthFilter, setLengthFilter] = useState<LengthFilter>('all');
   const [studio, setStudio] = useState('all');
   const [minScore, setMinScore] = useState(0);
   const [sortBy, setSortBy] = useState<SortOption>('score');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [filtersOpen, setFiltersOpen] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [useLiveApi, setUseLiveApi] = useState(false);
-  const [liveResults, setLiveResults] = useState<Movie[] | null>(null);
-  const [liveSource, setLiveSource] = useState<'tmdb' | 'cache' | 'curated' | null>(null);
+  const [liveResults, setLiveResults] = useState<{ key: string; results: Movie[] } | null>(null);
   const [isSearchingLive, setIsSearchingLive] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
+  const [liveRetry, setLiveRetry] = useState(0);
 
-  const activeGenreForLive = selectedGenres[0] ?? '';
+  // Keep the input in step with the address bar (deep links, back/forward).
+  useEffect(() => {
+    setQuery((prev) => (prev === initialQuery ? prev : initialQuery));
+  }, [initialQuery]);
+
+  const trimmedQuery = query.trim();
+  const genreKey = selectedGenres.join('|');
+  const liveKey = `${trimmedQuery.toLowerCase()}|${genreKey}`;
+  const shortLiveQuery =
+    trimmedQuery.length > 0 &&
+    trimmedQuery.length < SEARCH_CONFIG.minQueryLength &&
+    selectedGenres.length === 0;
 
   useEffect(() => {
-    const trimmed = query.trim();
-    if (!useLiveApi || (trimmed.length < SEARCH_CONFIG.minQueryLength && !activeGenreForLive)) {
+    if (!useLiveApi || !isSignedIn) {
       setLiveResults(null);
-      setLiveSource(null);
+      setLiveError(null);
+      setIsSearchingLive(false);
+      return;
+    }
+    if (shortLiveQuery) {
+      setLiveResults(null);
       setLiveError(null);
       setIsSearchingLive(false);
       return;
     }
 
     let cancelled = false;
-    // Show the loading state immediately so stale results from the previous
+    // Show the loading state right away so stale results from the previous
     // query are not presented as if they match the new input.
     setIsSearchingLive(true);
     setLiveError(null);
+    const requestKey = liveKey;
     const timer = setTimeout(async () => {
-      const res = await fetchLiveMovieSearch(trimmed, activeGenreForLive);
+      const res = await fetchLiveMovieSearch(trimmedQuery, selectedGenres);
       if (cancelled) return;
       setIsSearchingLive(false);
       if (res.ok) {
-        setLiveResults(res.data.results);
-        setLiveSource(res.data.source);
+        setLiveResults({ key: requestKey, results: res.data.results });
       } else {
         setLiveError(res.error);
         setLiveResults(null);
-        setLiveSource(null);
       }
     }, SEARCH_CONFIG.debounceMs);
 
@@ -73,29 +107,28 @@ export function BrowseView({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, useLiveApi, activeGenreForLive]);
+  }, [trimmedQuery, genreKey, liveKey, useLiveApi, isSignedIn, shortLiveQuery, liveRetry]);
 
-  const usingLiveResults = useLiveApi && liveResults !== null;
-  const baseList = usingLiveResults && liveResults ? liveResults : catalog;
+  const activeLiveResults =
+    liveResults && liveResults.key === liveKey ? liveResults.results : null;
+  const usingLiveResults = useLiveApi && isSignedIn && activeLiveResults !== null;
+  const baseList = usingLiveResults && activeLiveResults ? activeLiveResults : catalog;
+  const awaitingLive =
+    useLiveApi &&
+    isSignedIn &&
+    !shortLiveQuery &&
+    !liveError &&
+    activeLiveResults === null;
+  const showLiveLoading = !shortLiveQuery && (isSearchingLive || awaitingLive);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return baseList
       .filter((movie) => {
         // Local text matching applies whenever we are showing the curated
-        // catalog: local search, short queries, and live-API error fallback.
-        if (!usingLiveResults && q) {
-          const hay = [
-            movie.title,
-            movie.originalTitle,
-            movie.production,
-            movie.director,
-            ...movie.genres,
-            ...movie.themes,
-          ]
-            .join(' ')
-            .toLowerCase();
-          if (!hay.includes(q)) return false;
+        // catalog: local search, short queries, and web-search error fallback.
+        if (!usingLiveResults && q && !matchesCatalogQuery(movie, q)) {
+          return false;
         }
         if (
           selectedGenres.length > 0 &&
@@ -105,15 +138,18 @@ export function BrowseView({
         ) {
           return false;
         }
-        if (studio !== 'all') {
+        // Studio and runtime are only known for Kaze shelf titles.
+        if (!usingLiveResults && studio !== 'all') {
           const candidateStudio = movie.production.toLowerCase();
           const studioParts = studio.split(' / ').map((part) => part.toLowerCase());
           if (!studioParts.some((part) => candidateStudio.includes(part))) return false;
         }
         if (movie.score < minScore) return false;
-        if (lengthFilter === 'short' && (movie.runtimeMin <= 0 || movie.runtimeMin >= 100)) return false;
-        if (lengthFilter === 'standard' && (movie.runtimeMin < 100 || movie.runtimeMin > 160)) return false;
-        if (lengthFilter === 'long' && movie.runtimeMin <= 160) return false;
+        if (!usingLiveResults) {
+          if (lengthFilter === 'short' && (movie.runtimeMin <= 0 || movie.runtimeMin >= 100)) return false;
+          if (lengthFilter === 'standard' && (movie.runtimeMin < 100 || movie.runtimeMin > 160)) return false;
+          if (lengthFilter === 'long' && movie.runtimeMin <= 160) return false;
+        }
         return true;
       })
       .sort((a, b) => {
@@ -133,90 +169,132 @@ export function BrowseView({
     usingLiveResults,
   ]);
 
-  const hasActiveFilters =
-    query.trim().length > 0 ||
-    selectedGenres.length > 0 ||
-    lengthFilter !== 'all' ||
-    studio !== 'all' ||
-    minScore > 0;
-
-  function toggleGenre(genre: string) {
-    setSelectedGenres((prev) =>
-      prev.includes(genre) ? prev.filter((g) => g !== genre) : [...prev, genre],
-    );
+  function handleQueryChange(value: string) {
+    setQuery(value);
+    onQueryChange(value);
   }
 
   function clearFilters() {
     setQuery('');
+    onQueryChange('');
     setSelectedGenres([]);
     setLengthFilter('all');
     setStudio('all');
     setMinScore(0);
+    setUseLiveApi(false);
     setLiveResults(null);
-    setLiveSource(null);
     setLiveError(null);
+  }
+
+  function turnOffLiveSearch() {
+    setUseLiveApi(false);
+    setLiveResults(null);
+    setLiveError(null);
+  }
+
+  function enableLiveSearch() {
+    if (!isSignedIn) {
+      onRequireAuth();
+      return;
+    }
+    setUseLiveApi(true);
+  }
+
+  function applyFilters(values: BrowseFilterValues) {
+    setQuery(values.query);
+    if (values.query !== query) onQueryChange(values.query);
+    setSelectedGenres(values.genres);
+    setLengthFilter(values.useLiveApi ? 'all' : values.length);
+    setStudio(values.useLiveApi ? 'all' : values.studio);
+    setMinScore(values.minScore);
+    setUseLiveApi(values.useLiveApi);
+    setFiltersOpen(false);
+  }
+
+  const filterChips: {
+    key: string;
+    label: string;
+    ariaLabel: string;
+    onRemove: () => void;
+  }[] = [];
+
+  if (query.trim()) {
+    filterChips.push({
+      key: 'query',
+      label: `"${query.trim()}"`,
+      ariaLabel: `Remove search ${query.trim()}`,
+      onRemove: () => handleQueryChange(''),
+    });
+  }
+  for (const genre of selectedGenres) {
+    filterChips.push({
+      key: `genre-${genre}`,
+      label: genre,
+      ariaLabel: `Remove genre ${genre}`,
+      onRemove: () => setSelectedGenres((prev) => prev.filter((g) => g !== genre)),
+    });
+  }
+  if (lengthFilter !== 'all') {
+    filterChips.push({
+      key: 'length',
+      label: RUNTIME_LABELS[lengthFilter],
+      ariaLabel: `Remove runtime filter ${RUNTIME_LABELS[lengthFilter]}`,
+      onRemove: () => setLengthFilter('all'),
+    });
+  }
+  if (studio !== 'all') {
+    filterChips.push({
+      key: 'studio',
+      label: studio,
+      ariaLabel: `Remove studio filter ${studio}`,
+      onRemove: () => setStudio('all'),
+    });
+  }
+  if (minScore > 0) {
+    filterChips.push({
+      key: 'score',
+      label: `Rating ${minScore.toFixed(1)}+`,
+      ariaLabel: `Remove minimum rating ${minScore.toFixed(1)}`,
+      onRemove: () => setMinScore(0),
+    });
+  }
+  if (useLiveApi) {
+    filterChips.push({
+      key: 'live',
+      label: 'Beyond Kaze',
+      ariaLabel: 'Turn off web search',
+      onRemove: turnOffLiveSearch,
+    });
   }
 
   return (
     <div className="mx-auto max-w-[1320px] px-4 pb-12 pt-8 sm:px-6 lg:px-8">
       <div className="flex flex-col gap-2 border-b border-black/10 pb-6 dark:border-white/10">
-        <h1 className="font-display text-3xl font-bold tracking-tight text-ink ">
-          Browse Catalog
-        </h1>
-        <p className="text-sm text-muted ">
-          Search our curated editorial collection or toggle live TMDB search via our secured server proxy.
+        <h1 className="font-display text-3xl font-bold tracking-tight text-ink">Browse</h1>
+        <p className="max-w-2xl text-sm leading-relaxed text-muted">
+          Search the Kaze shelf by title, director, mood, or genre. Turn on web search to look
+          beyond the collection.
         </p>
       </div>
 
-      {/* Search & Primary Toolbar */}
-      <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative flex-1 min-w-0 max-w-xl">
-          <label htmlFor="browse-search" className="sr-only">
-            Search movie by title, production company, genre, or theme
-          </label>
-          <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-faint "
-            aria-hidden="true"
-          />
-          <input
-            id="browse-search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={
-              useLiveApi
-                ? 'Search live TMDB index (e.g. Dune, Parasite)...'
-                : 'Search title, production company, director, or theme...'
-            }
-            className="h-11 w-full rounded-lg border border-black/12 bg-surface pl-10 pr-4 text-sm text-ink placeholder:text-faint focus:border-accent dark:border-white/12  "
-          />
-        </div>
+      {/* Toolbar */}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => setFiltersOpen(true)}
+          aria-haspopup="dialog"
+          className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent-strong px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-strong-hover"
+        >
+          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+          Search &amp; filter
+          {filterChips.length > 0 && (
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold tabular-nums text-accent-strong">
+              {filterChips.length}
+            </span>
+          )}
+        </button>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setUseLiveApi((prev) => !prev)}
-            aria-pressed={useLiveApi}
-            className={`inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-xs font-medium transition-colors whitespace-nowrap ${
-              useLiveApi
-                ? 'border-accent bg-accent/12 text-accent-fg '
-                : 'border-black/12 bg-surface text-ink-soft hover:bg-black/5 dark:border-white/12  '
-            }`}
-          >
-            <Globe className="h-4 w-4" aria-hidden="true" />
-            {useLiveApi ? 'Live API: On' : 'Live API search'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFiltersOpen((prev) => !prev)}
-            aria-expanded={filtersOpen}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-black/12 bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-black/5 dark:border-white/12   dark:hover:bg-white/6 whitespace-nowrap"
-          >
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-            Filters
-          </button>
-
           <label htmlFor="browse-sort" className="sr-only">
             Sort results
           </label>
@@ -224,7 +302,7 @@ export function BrowseView({
             id="browse-sort"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortOption)}
-            className="h-10 rounded-lg border border-black/12 bg-surface px-3 text-xs font-medium text-ink dark:border-white/12  "
+            className="h-11 rounded-lg border border-black/12 bg-surface px-3 text-xs font-medium text-ink dark:border-white/12"
           >
             <option value="score">Highest rated</option>
             <option value="popularity">Most popular</option>
@@ -232,192 +310,138 @@ export function BrowseView({
             <option value="shortest">Shortest watch</option>
           </select>
 
-          <div className="flex items-center rounded-lg border border-black/12 bg-surface p-0.5 dark:border-white/12 ">
+          <div className="flex items-center rounded-lg border border-black/12 bg-surface p-0.5 dark:border-white/12">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
               aria-label="Poster grid view"
               aria-pressed={viewMode === 'grid'}
-              className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
-                viewMode === 'grid'
-                  ? 'bg-accent text-white'
-                  : 'text-muted '
+              className={`flex h-11 w-11 items-center justify-center rounded-md transition-colors ${
+                viewMode === 'grid' ? 'bg-accent-strong text-white' : 'text-muted hover:text-ink'
               }`}
             >
-              <LayoutGrid className="h-4 w-4" />
+              <LayoutGrid className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => setViewMode('list')}
-              aria-label="Editorial list view"
+              aria-label="List view"
               aria-pressed={viewMode === 'list'}
-              className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
-                viewMode === 'list'
-                  ? 'bg-accent text-white'
-                  : 'text-muted '
+              className={`flex h-11 w-11 items-center justify-center rounded-md transition-colors ${
+                viewMode === 'list' ? 'bg-accent-strong text-white' : 'text-muted hover:text-ink'
               }`}
             >
-              <List className="h-4 w-4" />
+              <List className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>
       </div>
 
-      {/* Collapsible Multi-Facet Filter Bar */}
-      {filtersOpen && (
-        <div className="mt-4 rounded-xl border border-black/10 bg-surface/80 p-5 dark:border-white/10 ">
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            <div>
-              <label htmlFor="filter-length" className="block text-xs font-medium text-muted ">
-                Runtime
-              </label>
-              <select
-                id="filter-length"
-                value={lengthFilter}
-                onChange={(e) => setLengthFilter(e.target.value as LengthFilter)}
-                className="mt-1.5 h-10 w-full rounded-lg border border-black/12 bg-surface-raised px-3 text-xs text-ink dark:border-white/12  "
-              >
-                <option value="all">Any runtime</option>
-                <option value="short">Short (under 100 min)</option>
-                <option value="standard">Standard (100–160 min)</option>
-                <option value="long">Long-form (over 160 min)</option>
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="filter-studio" className="block text-xs font-medium text-muted ">
-                Production company
-              </label>
-              <select
-                id="filter-studio"
-                value={studio}
-                onChange={(e) => setStudio(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-lg border border-black/12 bg-surface-raised px-3 text-xs text-ink dark:border-white/12  "
-              >
-                <option value="all">All production companies</option>
-                {ALL_PRODUCTION_COMPANIES.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="filter-score" className="flex items-center justify-between text-xs font-medium text-muted ">
-                <span>Minimum rating</span>
-                <span className="font-mono tabular-nums text-ink ">
-                  {minScore === 0 ? 'Any' : `${minScore.toFixed(1)}+`}
-                </span>
-              </label>
-              <input
-                id="filter-score"
-                type="range"
-                min={0}
-                max={9.2}
-                step={0.1}
-                value={minScore}
-                onChange={(e) => setMinScore(Number(e.target.value))}
-                className="kaze-slider mt-4 w-full"
-              />
-            </div>
-          </div>
-
-          <div className="mt-5 border-t border-black/8 pt-4 dark:border-white/8">
-            <p className="mb-2.5 text-xs font-medium text-muted ">
-              Genres (match all selected)
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {ALL_GENRES.map((genre) => {
-                const active = selectedGenres.includes(genre);
-                return (
-                  <button
-                    key={genre}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => toggleGenre(genre)}
-                    className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                      active
-                        ? 'border-accent bg-accent text-white'
-                        : 'border-black/10 text-ink-soft hover:border-black/25 dark:border-white/10  dark:hover:border-white/25'
-                    }`}
-                  >
-                    {genre}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Results Header */}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-xs text-muted ">
-        <div className="flex items-center gap-2 font-mono tabular-nums">
-          <span>
-            {isSearchingLive ? 'Searching live catalog...' : `${filtered.length} titles`}
-          </span>
-          {liveSource && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>
-                Source:{' '}
-                {liveSource === 'tmdb'
-                  ? 'TMDB Live API'
-                  : liveSource === 'cache'
-                    ? 'Server cache'
-                    : 'Curated fallback'}
-              </span>
-            </>
-          )}
-        </div>
-        {hasActiveFilters && (
+      {filterChips.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {filterChips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={chip.onRemove}
+              aria-label={chip.ariaLabel}
+              className="inline-flex h-11 max-w-full items-center gap-1.5 rounded-full border border-black/12 bg-surface px-3 text-xs font-medium text-ink-soft transition-colors hover:border-black/25 hover:text-ink dark:border-white/12 dark:hover:border-white/25"
+            >
+              <span className="max-w-[200px] truncate">{chip.label}</span>
+              <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </button>
+          ))}
           <button
             type="button"
             onClick={clearFilters}
-            className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
+            className="inline-flex min-h-11 items-center px-2 text-xs font-medium text-accent-fg hover:underline"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
-            Clear all filters
+            Clear all
           </button>
-        )}
+        </div>
+      )}
+
+      {/* Results header */}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
+        <p role="status" aria-live="polite" className="tabular-nums">
+          {showLiveLoading
+            ? 'Searching across the web...'
+            : usingLiveResults
+              ? `${filtered.length} ${filtered.length === 1 ? 'title' : 'titles'} found across the web`
+              : useLiveApi && shortLiveQuery && !liveError
+                ? `Type at least ${SEARCH_CONFIG.minQueryLength} characters or pick a genre to search the web`
+                : `${filtered.length} ${filtered.length === 1 ? 'title' : 'titles'}`}
+        </p>
       </div>
 
       {liveError && (
-        <p className="mt-3 rounded-lg border border-accent/30 bg-accent/10 px-4 py-2.5 text-xs text-accent-fg ">
-          {liveError}
-        </p>
-      )}
-
-      {/* Results Grid / List / Empty */}
-      {isSearchingLive ? (
-        <div className="mt-6 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="animate-pulse">
-              <div className="aspect-3/4 rounded-lg bg-black/10 dark:bg-white/8" />
-              <div className="mt-3 h-4 w-3/4 rounded bg-black/10 dark:bg-white/8" />
-              <div className="mt-2 h-3 w-1/2 rounded bg-black/8 dark:bg-white/6" />
-            </div>
-          ))}
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="mt-10 rounded-xl border border-dashed border-black/15 px-6 py-16 text-center dark:border-white/15">
-          <h2 className="font-display text-xl font-semibold text-ink ">
-            No titles match these filters
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-muted ">
-            Try broadening your genre selection, lowering the minimum rating, or toggling Live API search for obscure titles.
-          </p>
+        <div
+          role="alert"
+          className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent/10 px-4 py-2.5 text-xs text-accent-fg"
+        >
+          <span>{liveError}</span>
           <button
             type="button"
-            onClick={clearFilters}
-            className="mt-6 inline-flex h-10 items-center rounded-lg bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hover"
+            onClick={() => setLiveRetry((count) => count + 1)}
+            className="inline-flex min-h-11 items-center rounded-md border border-accent/30 px-3 font-medium transition-colors hover:bg-accent/10"
           >
-            Reset all filters
+            Try web search again
           </button>
         </div>
+      )}
+
+      {/* Results */}
+      {showLiveLoading ? (
+        <p className="mt-10 text-sm text-muted">Looking beyond the Kaze shelf...</p>
+      ) : filtered.length === 0 ? (
+        <div className="mt-10 rounded-xl border border-dashed border-black/15 px-6 py-16 text-center dark:border-white/15">
+          <h2 className="font-display text-xl font-semibold text-ink">
+            {usingLiveResults ? 'No web titles match these filters' : 'No titles match these filters'}
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
+            {usingLiveResults
+              ? 'TMDB returned no titles for this search and filter combination. Try a different search term, fewer genres, or a lower minimum rating.'
+              : useLiveApi
+                ? liveError
+                  ? 'Live web search could not be reached right now. Kaze can still search the shelf by title, director, mood, or genre.'
+                  : shortLiveQuery
+                    ? `Web search needs at least ${SEARCH_CONFIG.minQueryLength} characters. Keep typing, or reset to browse the Kaze shelf.`
+                    : 'Try a different title, director, mood, or genre, or lower the minimum rating.'
+                : 'Try a different title, director, mood, or genre, or turn on web search to look beyond the Kaze shelf.'}
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+            {usingLiveResults ? (
+              <button
+                type="button"
+                onClick={turnOffLiveSearch}
+                className="inline-flex h-11 items-center rounded-lg bg-accent-strong px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-strong-hover"
+              >
+                Search the Kaze shelf instead
+              </button>
+            ) : !useLiveApi ? (
+              <button
+                type="button"
+                onClick={enableLiveSearch}
+                className="inline-flex h-11 items-center rounded-lg bg-accent-strong px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-strong-hover"
+              >
+                Search beyond Kaze
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={clearFilters}
+              className={`inline-flex h-11 items-center rounded-lg px-4 text-xs font-semibold transition-colors ${
+                usingLiveResults || !useLiveApi
+                  ? 'border border-black/12 bg-surface text-ink hover:bg-black/5 dark:border-white/12 dark:hover:bg-white/6'
+                  : 'bg-accent-strong text-white hover:bg-accent-strong-hover'
+              }`}
+            >
+              Reset all filters
+            </button>
+          </div>
+        </div>
       ) : viewMode === 'grid' ? (
-        <div className="mt-6 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-5">
           {filtered.map((movie) => (
             <MovieCard
               key={movie.id}
@@ -429,7 +453,7 @@ export function BrowseView({
           ))}
         </div>
       ) : (
-        <div className="mt-6 divide-y divide-black/8 rounded-xl border border-black/10 bg-surface dark:divide-white/8 dark:border-white/10 ">
+        <div className="mt-6 divide-y divide-black/8 rounded-xl border border-black/10 bg-surface dark:divide-white/8 dark:border-white/10">
           {filtered.map((movie) => {
             const isSaved = Boolean(library[movie.id]);
             return (
@@ -441,7 +465,7 @@ export function BrowseView({
                   type="button"
                   onClick={() => onSelectMovie(movie)}
                   aria-label={`View details for ${movie.title}`}
-                  className="h-20 w-14 shrink-0 overflow-hidden rounded-md border border-black/10 dark:border-white/10"
+                  className="aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-md border border-black/10 dark:border-white/10"
                 >
                   <PosterArt movie={movie} variant="poster" compact />
                 </button>
@@ -449,37 +473,62 @@ export function BrowseView({
                   <button
                     type="button"
                     onClick={() => onSelectMovie(movie)}
-                    className="text-left font-display text-base font-semibold text-ink hover:text-accent  truncate block max-w-full"
+                    className="block min-h-11 max-w-full truncate text-left font-display text-base font-semibold text-ink transition-colors hover:text-accent-hover"
                   >
                     {movie.title}
                   </button>
-                  <p className="mt-0.5 text-xs text-muted  font-mono tabular-nums">
-                    {movie.year} · {movie.runtimeMin > 0 ? `${movie.runtimeMin} min` : 'Film'} · {movie.production}
-                  </p>
-                  <p className="mt-1 text-xs text-faint  line-clamp-1">
-                    {movie.genres.join(' · ')} — {movie.overview}
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted">
+                    <span className="tabular-nums">{movie.year}</span>
+                    <span>{movie.runtimeMin > 0 ? `${movie.runtimeMin} min` : 'Film'}</span>
+                    <span>{movie.production}</span>
+                  </div>
+                  <p className="mt-1 line-clamp-1 text-xs text-faint">
+                    {movie.genres.join(', ')}: {movie.overview}
                   </p>
                 </div>
-                <div className="hidden sm:flex items-center gap-1 font-mono text-sm tabular-nums text-ink  shrink-0">
+                <div className="hidden shrink-0 items-center gap-1 text-sm tabular-nums text-ink sm:flex">
                   <Star className="h-3.5 w-3.5 fill-accent text-accent" aria-hidden="true" />
+                  <span className="sr-only">Catalog score</span>
                   {movie.score.toFixed(1)}
                 </div>
                 <button
                   type="button"
                   onClick={() => onQuickToggle(movie)}
+                  aria-pressed={isSaved}
                   aria-label={isSaved ? `Remove ${movie.title}` : `Save ${movie.title}`}
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md border transition-colors ${
                     isSaved
-                      ? 'border-accent bg-accent text-white'
-                      : 'border-black/15 text-ink-soft hover:bg-black/5 dark:border-white/15  dark:hover:bg-white/6'
+                      ? 'border-accent-strong bg-accent-strong text-white'
+                      : 'border-black/15 text-ink-soft hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/6'
                   }`}
                 >
-                  {isSaved ? <Check className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
+                  {isSaved ? (
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Bookmark className="h-4 w-4" aria-hidden="true" />
+                  )}
                 </button>
               </div>
             );
           })}
         </div>
+      )}
+
+      {filtersOpen && (
+        <BrowseFilterDialog
+          initial={{
+            query,
+            genres: selectedGenres,
+            length: lengthFilter,
+            studio,
+            minScore,
+            useLiveApi,
+          }}
+          isSignedIn={isSignedIn}
+          onClose={() => setFiltersOpen(false)}
+          onApply={applyFilters}
+          onRequireAuth={onRequireAuth}
+        />
       )}
     </div>
   );

@@ -27,39 +27,44 @@ export function CollectionModal({
     .filter((a): a is Movie => Boolean(a));
 
   return (
-    <div
-      className="modal-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="collection-modal-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
+    <div className="modal-backdrop-in fixed inset-0 z-50 flex items-center justify-center p-4">
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Close collection"
+        onClick={onClose}
+        className="absolute inset-0 cursor-default bg-black/75 backdrop-blur-sm"
+      />
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="modal-panel-in relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-black/10 bg-bg p-6 shadow-2xl outline-none dark:border-white/12  sm:p-8"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="collection-modal-title"
+        className="modal-panel-in relative z-10 max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-black/10 bg-bg p-6 shadow-2xl dark:border-white/12 sm:p-8"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close collection"
-          className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-full border border-black/12 text-muted hover:text-ink dark:border-white/12 "
+          className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center rounded-full border border-black/12 text-muted transition-colors hover:text-ink dark:border-white/12"
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
 
-        <p className="font-mono text-xs text-muted ">
-          Curated by {collection.curator} · {items.length} titles
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 pr-14 text-xs text-muted">
+          <span>Curated by {collection.curator}</span>
+          <span>
+            {items.length} {items.length === 1 ? 'title' : 'titles'}
+          </span>
         </p>
         <h2
           id="collection-modal-title"
-          className="mt-2 font-display text-3xl font-bold text-ink  pr-10"
+          className="mt-2 pr-14 font-display text-3xl font-bold text-ink"
         >
           {collection.title}
         </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-soft ">
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-soft">
           {collection.essay}
         </p>
 

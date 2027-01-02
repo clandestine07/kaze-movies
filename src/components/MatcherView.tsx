@@ -1,24 +1,20 @@
-import { ArrowRight, RefreshCw, Sliders, Dices } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { RECOMMENDATION_CONFIG, TASTE_PROFILE_CONFIG, FEATURES_CONFIG } from '../config/app.config';
-import { ALL_GENRES } from '../data/catalog';
+import { Compass, RefreshCw, SlidersHorizontal, Star } from 'lucide-react';
+import { useMemo, useState, type KeyboardEvent } from 'react';
+import { FEATURES_CONFIG, RECOMMENDATION_CONFIG } from '../config/app.config';
 import { MOODS } from '../data/collections';
-import type {
-  Movie,
-  LibraryEntry,
-  MoodKey,
-  TasteAxes,
-  TasteProfile,
-} from '../types/movie';
+import type { Movie, LibraryEntry, MoodKey, TasteProfile } from '../types/movie';
 import {
   blendTwoTitles,
   filterTasteReadyCatalog,
   pickSurpriseRecommendation,
   recommendForProfile,
 } from '../utils/recommender';
+import { BlendDialog, type BlendValues } from './BlendDialog';
+import { CalibrateDialog, type CalibrateValues } from './CalibrateDialog';
 import { MovieCard } from './MovieCard';
 import { PosterArt } from './PosterArt';
-import { TastePilotPanel } from './TastePilotPanel';
+import { SurpriseDialog, type SurpriseValues } from './SurpriseDialog';
+import { TastePilotDialog } from './TastePilotDialog';
 
 interface MatcherViewProps {
   catalog: Movie[];
@@ -29,14 +25,25 @@ interface MatcherViewProps {
   onQuickToggle: (movie: Movie) => void;
 }
 
-type MatcherTab = 'blend' | 'calibrate' | 'surprise' | 'tastepilot';
+type MatcherTab = 'blend' | 'calibrate' | 'surprise';
 
-const AXIS_LABELS: { key: keyof TasteAxes; label: string; low: string; high: string }[] = [
-  { key: 'pacing', label: 'Pacing', low: 'Slow burn', high: 'Relentless' },
-  { key: 'tone', label: 'Emotional tone', low: 'Lighthearted', high: 'Somber' },
-  { key: 'scale', label: 'Story scale', low: 'Intimate study', high: 'Epic world' },
-  { key: 'style', label: 'Visual style', low: 'Grounded', high: 'Surreal' },
+const MATCHER_TABS: { id: MatcherTab; label: string }[] = [
+  { id: 'blend', label: 'Blend' },
+  { id: 'calibrate', label: 'Calibrate' },
+  { id: 'surprise', label: 'Surprise' },
 ];
+
+const ADJUST_BUTTON_CLASS =
+  'inline-flex h-11 items-center gap-2 rounded-lg border border-black/12 bg-surface px-4 text-xs font-semibold text-ink transition-colors hover:bg-black/5 dark:border-white/12 dark:hover:bg-white/6';
+
+function runtimeSummary(maxRuntime: number | null): string {
+  if (maxRuntime === null) return 'Any runtime';
+  if (maxRuntime === 100) return 'Under 100 min';
+  if (maxRuntime === 120) return 'Under 2 hours';
+  if (maxRuntime === 140) return 'Up to 140 min';
+  if (maxRuntime === 180) return 'Up to 3 hours';
+  return `Up to ${maxRuntime} min`;
+}
 
 export function MatcherView({
   catalog,
@@ -47,6 +54,10 @@ export function MatcherView({
   onQuickToggle,
 }: MatcherViewProps) {
   const [tab, setTab] = useState<MatcherTab>('blend');
+  const [showPilot, setShowPilot] = useState(false);
+  const [blendOpen, setBlendOpen] = useState(false);
+  const [calibrateOpen, setCalibrateOpen] = useState(false);
+  const [surpriseOpen, setSurpriseOpen] = useState(false);
   // Live-search-only titles carry placeholder taste vectors; keep them out of
   // every taste-scored surface until they have real calibration metadata.
   const tasteCatalog = useMemo(() => filterTasteReadyCatalog(catalog), [catalog]);
@@ -94,36 +105,23 @@ export function MatcherView({
   );
 
   const manualCalibration = Boolean(tasteProfile.calibratedAt);
+  const surpriseMoodLabel =
+    surpriseMood === 'any'
+      ? 'Any mood'
+      : (MOODS.find((m) => m.key === surpriseMood)?.shortLabel ?? surpriseMood);
 
-  function toggleFavoriteSeed(id: string) {
-    const exists = tasteProfile.favoriteMovieIds.includes(id);
-    if (!exists && tasteProfile.favoriteMovieIds.length >= TASTE_PROFILE_CONFIG.favoriteMovieIdsMaxLength) return;
-    const next = exists
-      ? tasteProfile.favoriteMovieIds.filter((item) => item !== id)
-      : [...tasteProfile.favoriteMovieIds, id];
-    onUpdateProfile({
-      ...tasteProfile,
-      favoriteMovieIds: next,
-    });
-  }
-
-  function toggleExcludedGenre(genre: string) {
-    const exists = tasteProfile.excludedGenres.includes(genre);
-    const next = exists
-      ? tasteProfile.excludedGenres.filter((g) => g !== genre)
-      : [...tasteProfile.excludedGenres, genre];
-    onUpdateProfile({ ...tasteProfile, excludedGenres: next });
-  }
-
-  function updateAxis(key: keyof TasteAxes, value: number) {
-    // First manual adjustment snapshots the currently displayed axes and moves
-    // the profile into manual calibration mode so the library average can no
-    // longer override the user's explicit choices.
-    onUpdateProfile({
-      ...tasteProfile,
-      axes: { ...tasteProfile.axes, [key]: value },
-      calibratedAt: new Date().toISOString(),
-    });
+  function handleTabKeyDown(e: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    let nextIndex = index;
+    if (e.key === 'ArrowLeft') nextIndex = (index - 1 + MATCHER_TABS.length) % MATCHER_TABS.length;
+    if (e.key === 'ArrowRight') nextIndex = (index + 1) % MATCHER_TABS.length;
+    if (e.key === 'Home') nextIndex = 0;
+    if (e.key === 'End') nextIndex = MATCHER_TABS.length - 1;
+    setTab(MATCHER_TABS[nextIndex].id);
+    e.currentTarget.parentElement
+      ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+      [nextIndex]?.focus();
   }
 
   function rollSurprise() {
@@ -135,189 +133,180 @@ export function MatcherView({
     setSurprisePick(next);
   }
 
+  function applyBlend(values: BlendValues) {
+    setTitleAId(values.titleAId);
+    setTitleBId(values.titleBId);
+    setRatioA(values.ratioA);
+    setMaxRuntimeBlend(values.maxRuntime);
+    setHideTracked(values.hideTracked);
+    setBlendOpen(false);
+  }
+
+  function applyCalibrate(values: CalibrateValues) {
+    onUpdateProfile({
+      ...tasteProfile,
+      axes: values.axes,
+      excludedGenres: values.excludedGenres,
+      favoriteMovieIds: values.favoriteMovieIds,
+      calibratedAt: values.axesTouched ? new Date().toISOString() : tasteProfile.calibratedAt,
+    });
+    setCalibrateOpen(false);
+  }
+
+  function applySurprise(values: SurpriseValues) {
+    setSurpriseMood(values.mood);
+    setSurpriseMaxRuntime(values.maxRuntime);
+    setSurpriseExcludeWatched(values.excludeWatched);
+    setSurprisePick(
+      pickSurpriseRecommendation(tasteCatalog, library, {
+        mood: values.mood,
+        maxRuntimeMin: values.maxRuntime,
+        excludeWatched: values.excludeWatched,
+      }),
+    );
+    setSurpriseOpen(false);
+  }
+
   return (
     <div className="mx-auto max-w-[1320px] px-4 pb-12 pt-8 sm:px-6 lg:px-8">
       <div className="flex flex-col gap-4 border-b border-black/10 pb-6 dark:border-white/10 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-ink ">
-            Taste Matcher
-          </h1>
-          <p className="mt-1 text-sm text-muted ">
-            Transparent vector matching with zero black boxes—blend two titles, calibrate your axes, or break decision fatigue.
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink">For You</h1>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
+            Blend two films you love, tune what you are in the mood for, or let us pick tonight&apos;s
+            movie.
           </p>
         </div>
 
-        <div
-          className="inline-flex items-center gap-1 self-start rounded-lg bg-black/[0.05] p-1 dark:bg-white/[0.06]"
-          role="tablist"
-          aria-label="Taste matcher tools"
-        >
-          {[
-            { id: 'blend', label: 'Blend Titles' },
-            ...(FEATURES_CONFIG.aiTastePilotEnabled ? [{ id: 'tastepilot', label: 'TastePilot AI' }] : []),
-            { id: 'calibrate', label: 'Calibrate Profile' },
-            { id: 'surprise', label: 'Surprise Me' },
-          ].map((item) => {
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setTab(item.id as MatcherTab)}
-                className={`rounded-md px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                  active
-                    ? 'bg-accent text-white'
-                    : 'text-muted hover:text-ink '
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <div
+            className="inline-flex items-center gap-1 rounded-lg bg-black/[0.05] p-1 dark:bg-white/[0.06]"
+            role="tablist"
+            aria-label="For You tools"
+          >
+            {MATCHER_TABS.map((item, index) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  id={`foryou-tab-${item.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-controls={`foryou-panel-${item.id}`}
+                  tabIndex={active ? 0 : -1}
+                  onClick={() => setTab(item.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, index)}
+                  className={`min-h-11 shrink-0 whitespace-nowrap rounded-md px-4 text-xs font-medium transition-colors ${
+                    active ? 'bg-accent-strong text-white' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {FEATURES_CONFIG.aiTastePilotEnabled && (
+            <button
+              type="button"
+              onClick={() => setShowPilot(true)}
+              aria-haspopup="dialog"
+              className="inline-flex h-11 items-center gap-2 rounded-lg border border-black/12 bg-surface px-4 text-xs font-semibold text-ink transition-colors hover:bg-black/5 dark:border-white/12 dark:hover:bg-white/6"
+            >
+              <Compass className="h-4 w-4 text-accent-fg" aria-hidden="true" />
+              TastePilot AI
+            </button>
+          )}
         </div>
       </div>
 
-      {tab === 'tastepilot' && FEATURES_CONFIG.aiTastePilotEnabled && (
-        <TastePilotPanel catalog={catalog} onSelectMovie={onSelectMovie} />
-      )}
-
-      {/* TAB 1: Blend Comparator */}
-      {tab === 'blend' && (
-        <div className="mt-8 space-y-10">
-          <div className="rounded-xl border border-black/10 bg-surface p-6 dark:border-white/10 ">
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-end">
-              <div>
-                <label htmlFor="blend-a" className="block text-xs font-medium text-muted ">
-                  Primary anchor title
-                </label>
-                <select
-                  id="blend-a"
-                  value={titleAId}
-                  onChange={(e) => setTitleAId(e.target.value)}
-                  className="mt-1.5 h-11 w-full rounded-lg border border-black/12 bg-surface-raised px-3 text-sm text-ink dark:border-white/12  "
-                >
-                  {tasteCatalog.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.title} ({a.year})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="px-1">
-                <div className="flex items-center justify-between text-xs font-mono tabular-nums">
-                  <span className="text-ink  truncate max-w-[44%]">
-                    {ratioA}%
-                  </span>
-                  <span className="text-muted ">Blend ratio</span>
-                  <span className="text-ink  truncate max-w-[44%]">
-                    {100 - ratioA}%
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  aria-label="Adjust blend weight between anchor titles"
-                  min={0}
-                  max={100}
-                  value={ratioA}
-                  onChange={(e) => setRatioA(Number(e.target.value))}
-                  className="kaze-slider mt-3 w-full"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="blend-b" className="block text-xs font-medium text-muted ">
-                  Secondary anchor title
-                </label>
-                <select
-                  id="blend-b"
-                  value={titleBId}
-                  onChange={(e) => setTitleBId(e.target.value)}
-                  className="mt-1.5 h-11 w-full rounded-lg border border-black/12 bg-surface-raised px-3 text-sm text-ink dark:border-white/12  "
-                >
-                  {tasteCatalog.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.title} ({a.year})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-black/8 pt-4 dark:border-white/8 text-xs">
-              <div className="flex flex-wrap items-center gap-4">
-                <label className="inline-flex items-center gap-2 text-ink-soft  cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={hideTracked}
-                    onChange={(e) => setHideTracked(e.target.checked)}
-                    className="h-4 w-4 accent-accent"
-                  />
-                  Hide titles already in my library
-                </label>
-                <div className="flex items-center gap-2">
-                  <span className="text-muted ">Max runtime:</span>
-                  <select
-                    aria-label="Maximum runtime in minutes"
-                    value={maxRuntimeBlend ?? ''}
-                    onChange={(e) => setMaxRuntimeBlend(e.target.value ? Number(e.target.value) : null)}
-                    className="rounded-md border border-black/12 bg-surface-raised px-2.5 py-1 text-xs text-ink dark:border-white/12  "
-                  >
-                    <option value="">Any</option>
-                    <option value="100">Under 100 min</option>
-                    <option value="140">Up to 140 min</option>
-                    <option value="180">Up to 180 min</option>
-                  </select>
-                </div>
-              </div>
-              <p className="font-mono text-muted  tabular-nums">
-                Showing top {blendedResults.length} matches
-              </p>
-            </div>
+      {/* TAB 1: Blend */}
+      <div
+        id="foryou-panel-blend"
+        role="tabpanel"
+        aria-labelledby="foryou-tab-blend"
+        hidden={tab !== 'blend'}
+        className="mt-8 space-y-6"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="font-display text-2xl font-bold text-ink">Blend results</h2>
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+              <span className="font-medium text-ink">
+                {titleA?.title ?? 'First film'} {ratioA}% + {titleB?.title ?? 'Second film'}{' '}
+                {100 - ratioA}%
+              </span>
+              <span>{runtimeSummary(maxRuntimeBlend)}</span>
+              {hideTracked && <span>Library hidden</span>}
+              <span>Top {blendedResults.length} matches</span>
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={() => setBlendOpen(true)}
+            aria-haspopup="dialog"
+            className={ADJUST_BUTTON_CLASS}
+          >
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            Adjust blend
+          </button>
+        </div>
 
+        {blendedResults.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-black/15 px-6 py-12 text-center dark:border-white/15">
+            <p className="font-display text-lg font-semibold text-ink">No blends match those limits</p>
+            <p className="mt-1 text-sm text-muted">
+              Loosen the runtime, include your library, or adjust excluded genres in Calibrate.
+            </p>
+          </div>
+        ) : (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {blendedResults.map(({ movie, match }) => (
               <div
                 key={movie.id}
-                className="flex gap-4 rounded-xl border border-black/10 bg-surface p-4 transition-colors hover:border-black/25 dark:border-white/10  dark:hover:border-white/20"
+                className="flex gap-4 rounded-xl border border-black/10 bg-surface p-4 transition-colors hover:border-black/25 dark:border-white/10 dark:hover:border-white/20"
               >
                 <button
                   type="button"
                   onClick={() => onSelectMovie(movie)}
                   aria-label={`Open details for ${movie.title}`}
-                  className="h-36 w-24 shrink-0 overflow-hidden rounded-lg border border-black/10 dark:border-white/10"
+                  className="aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-lg border border-black/10 dark:border-white/10"
                 >
                   <PosterArt movie={movie} variant="poster" compact />
                 </button>
-                <div className="min-w-0 flex-1 flex flex-col justify-between">
+                <div className="flex min-w-0 flex-1 flex-col justify-between">
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => onSelectMovie(movie)}
-                        className="text-left font-display text-lg font-bold text-ink hover:text-accent  truncate"
+                        className="min-h-11 min-w-11 truncate text-left font-display text-lg font-bold text-ink transition-colors hover:text-accent-hover"
                       >
                         {movie.title}
                       </button>
-                      <span className="font-mono text-sm font-semibold tabular-nums text-accent shrink-0">
+                      <span className="mt-2 shrink-0 text-sm font-semibold tabular-nums text-accent-fg">
                         {match.total}%
                       </span>
                     </div>
-                    <p className="mt-0.5 font-mono text-xs tabular-nums text-muted ">
-                      {movie.year} · {movie.runtimeMin > 0 ? `${movie.runtimeMin} min` : 'Film'} · {movie.production}
-                    </p>
-                    <p className="mt-2 text-xs leading-relaxed text-ink-soft ">
-                      {match.reasons.join(' · ')}
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted">
+                      <span className="tabular-nums">{movie.year}</span>
+                      <span>{movie.runtimeMin > 0 ? `${movie.runtimeMin} min` : 'Film'}</span>
+                      <span>{movie.production}</span>
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-ink-soft">
+                      {match.reasons.map((reason, idx) => (
+                        <span key={reason}>
+                          {idx > 0 ? ', ' : ''}
+                          {reason}
+                        </span>
+                      ))}
                     </p>
                   </div>
 
-                  {/* Transparent Match Score Bars */}
-                  <div className="mt-3 grid grid-cols-3 gap-3 border-t border-black/8 pt-3 dark:border-white/8 text-[11px] font-mono tabular-nums">
+                  <div className="mt-3 grid grid-cols-3 gap-3 border-t border-black/8 pt-3 text-[11px] tabular-nums dark:border-white/8">
                     <div>
-                      <div className="flex justify-between text-muted ">
+                      <div className="flex justify-between text-muted">
                         <span>Themes</span>
                         <span>{match.themeScore}</span>
                       </div>
@@ -326,7 +315,7 @@ export function MatcherView({
                       </div>
                     </div>
                     <div>
-                      <div className="flex justify-between text-muted ">
+                      <div className="flex justify-between text-muted">
                         <span>Tone</span>
                         <span>{match.toneScore}</span>
                       </div>
@@ -335,7 +324,7 @@ export function MatcherView({
                       </div>
                     </div>
                     <div>
-                      <div className="flex justify-between text-muted ">
+                      <div className="flex justify-between text-muted">
                         <span>Pacing</span>
                         <span>{match.pacingScore}</span>
                       </div>
@@ -348,278 +337,201 @@ export function MatcherView({
               </div>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
-      {/* TAB 2: Calibrate Profile */}
-      {tab === 'calibrate' && (
-        <div className="mt-8 space-y-10">
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-            <div className="rounded-xl border border-black/10 bg-surface p-6 dark:border-white/10  lg:col-span-5">
-              <div className="flex items-center gap-2">
-                <Sliders className="h-4 w-4 text-accent" aria-hidden="true" />
-                <h2 className="font-display text-lg font-bold text-ink ">
-                  Preference Axes
-                </h2>
-              </div>
-              <div className="mt-2 flex items-center gap-2">
-                <span
-                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide ${
-                    manualCalibration
-                      ? 'border-accent/40 bg-accent/10 text-accent-fg '
-                      : 'border-black/12 bg-black/[0.03] text-muted dark:border-white/12 dark:bg-white/[0.04] '
-                  }`}
-                >
-                  {manualCalibration ? 'Manual calibration' : 'Auto from your library ratings'}
-                </span>
-              </div>
-              <p className="mt-2 text-xs leading-relaxed text-muted ">
-                Every adjustment immediately recalculates recommendations across Discover and
-                Matcher. Dragging any axis switches to manual calibration so library averages no
-                longer override your choices.
-              </p>
-
-              <div className="mt-6 space-y-5">
-                {AXIS_LABELS.map((axis) => (
-                  <div key={axis.key}>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-ink ">{axis.label}</span>
-                      <span className="font-mono tabular-nums text-muted ">
-                        {Math.round(tasteProfile.axes[axis.key] * 100)}
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      aria-label={axis.label}
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={tasteProfile.axes[axis.key]}
-                      onChange={(e) => updateAxis(axis.key, Number(e.target.value))}
-                      className="kaze-slider mt-2 w-full"
-                    />
-                    <div className="mt-1 flex justify-between text-[11px] text-faint ">
-                      <span>{axis.low}</span>
-                      <span>{axis.high}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-7 border-t border-black/8 pt-5 dark:border-white/8">
-                <p className="text-xs font-medium text-ink ">
-                  Exclude genres
-                </p>
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {ALL_GENRES.map((genre) => {
-                    const active = tasteProfile.excludedGenres.includes(genre);
-                    return (
-                      <button
-                        key={genre}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => toggleExcludedGenre(genre)}
-                        className={`rounded-md border px-2.5 py-1 text-xs transition-colors ${
-                          active
-                            ? 'border-accent bg-accent text-white'
-                            : 'border-black/10 text-muted hover:border-black/25 dark:border-white/10 '
-                        }`}
-                      >
-                        {genre}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-black/10 bg-surface p-6 dark:border-white/10  lg:col-span-7">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <h2 className="font-display text-lg font-bold text-ink ">
-                    Anchor Favorites ({tasteProfile.favoriteMovieIds.length}/6)
-                  </h2>
-                  <p className="mt-1 text-xs text-muted ">
-                    Select up to six titles that represent your gold standard.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                {tasteCatalog.slice(0, 15).map((movie) => {
-                  const selected = tasteProfile.favoriteMovieIds.includes(movie.id);
-                  const atLimit = !selected && tasteProfile.favoriteMovieIds.length >= TASTE_PROFILE_CONFIG.favoriteMovieIdsMaxLength;
-                  return (
-                    <button
-                      key={movie.id}
-                      type="button"
-                      aria-pressed={selected}
-                      disabled={atLimit}
-                      title={atLimit ? 'Remove an anchor favorite before adding another (max 6).' : undefined}
-                      onClick={() => toggleFavoriteSeed(movie.id)}
-                      className={`rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
-                        selected
-                          ? 'border-accent bg-accent/10'
-                          : 'border-black/10 hover:border-black/25 dark:border-white/10 dark:hover:border-white/25'
-                      }`}
-                    >
-                      <p className="font-display text-sm font-semibold text-ink  truncate">
-                        {movie.title}
-                      </p>
-                      <p className="mt-0.5 text-[11px] font-mono tabular-nums text-muted ">
-                        {movie.year} · {movie.genres[0]}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <section>
-            <h2 className="font-display text-2xl font-bold text-ink ">
-              Live Recalibrated Matches
+      {/* TAB 2: Calibrate */}
+      <div
+        id="foryou-panel-calibrate"
+        role="tabpanel"
+        aria-labelledby="foryou-tab-calibrate"
+        hidden={tab !== 'calibrate'}
+        className="mt-8 space-y-6"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="font-display text-2xl font-bold text-ink">
+              Picks that match your settings
             </h2>
-            <div className="mt-5 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
-              {calibratedResults.map(({ movie, match }) => (
-                <MovieCard
-                  key={movie.id}
-                  movie={movie}
-                  libraryEntry={library[movie.id]}
-                  matchScore={match.total}
-                  matchReason={match.reasons[0]}
-                  onSelect={onSelectMovie}
-                  onQuickToggle={onQuickToggle}
-                />
-              ))}
-            </div>
-          </section>
-        </div>
-      )}
-
-      {/* TAB 3: Surprise Me Roulette */}
-      {tab === 'surprise' && (
-        <div className="mt-8 grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
-          <div className="rounded-xl border border-black/10 bg-surface p-6 dark:border-white/10  lg:col-span-4">
-            <div className="flex items-center gap-2">
-              <Dices className="h-4 w-4 text-accent" aria-hidden="true" />
-              <h2 className="font-display text-lg font-bold text-ink ">
-                Tonight’s Pick Constraints
-              </h2>
-            </div>
-            <p className="mt-1 text-xs text-muted ">
-              Quality-weighted selection so every spin yields something genuinely worth starting.
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+              <span>
+                {manualCalibration ? 'Manual calibration' : 'Auto from your library ratings'}
+              </span>
+              <span>Anchor favorites {tasteProfile.favoriteMovieIds.length}/6</span>
+              {tasteProfile.excludedGenres.length > 0 && (
+                <span>
+                  {tasteProfile.excludedGenres.length}{' '}
+                  {tasteProfile.excludedGenres.length === 1 ? 'genre' : 'genres'} excluded
+                </span>
+              )}
             </p>
-
-            <div className="mt-6 space-y-5">
-              <div>
-                <label htmlFor="surprise-mood" className="block text-xs font-medium text-muted ">
-                  Mood
-                </label>
-                <select
-                  id="surprise-mood"
-                  value={surpriseMood}
-                  onChange={(e) => setSurpriseMood(e.target.value as MoodKey | 'any')}
-                  className="mt-1.5 h-10 w-full rounded-lg border border-black/12 bg-surface-raised px-3 text-xs text-ink dark:border-white/12  "
-                >
-                  <option value="any">Any mood</option>
-                  {MOODS.map((m) => (
-                    <option key={m.key} value={m.key}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="surprise-runtime" className="block text-xs font-medium text-muted ">
-                  Time commitment
-                </label>
-                <select
-                  id="surprise-runtime"
-                  value={surpriseMaxRuntime ?? ''}
-                  onChange={(e) => setSurpriseMaxRuntime(e.target.value ? Number(e.target.value) : null)}
-                  className="mt-1.5 h-10 w-full rounded-lg border border-black/12 bg-surface-raised px-3 text-xs text-ink dark:border-white/12  "
-                >
-                  <option value="">No limit</option>
-                  <option value="120">Under 2 hours</option>
-                  <option value="180">Up to 3 hours</option>
-                </select>
-              </div>
-
-              <label className="flex items-center gap-2 text-xs text-ink-soft  cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={surpriseExcludeWatched}
-                  onChange={(e) => setSurpriseExcludeWatched(e.target.checked)}
-                  className="h-4 w-4 accent-accent"
-                />
-                Exclude titles already in my library
-              </label>
-
-              <button
-                type="button"
-                onClick={rollSurprise}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
-              >
-                <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                Spin a new recommendation
-              </button>
-            </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setCalibrateOpen(true)}
+            aria-haspopup="dialog"
+            className={ADJUST_BUTTON_CLASS}
+          >
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            Tune your taste
+          </button>
+        </div>
 
-          <div className="lg:col-span-8">
-            {surprisePick ? (
-              <div className="grid h-full grid-cols-1 overflow-hidden rounded-xl border border-black/10 bg-surface dark:border-white/10  sm:grid-cols-12">
-                <div className="sm:col-span-5 aspect-[3/4] sm:aspect-auto">
-                  <PosterArt movie={surprisePick} variant="poster" />
-                </div>
-                <div className="flex flex-col justify-between p-6 sm:col-span-7">
-                  <div>
-                    <p className="font-mono text-xs tabular-nums text-muted ">
-                      {surprisePick.year} · {surprisePick.production} · {surprisePick.runtimeMin > 0 ? `${surprisePick.runtimeMin} min` : 'Film'} · ★ {surprisePick.score.toFixed(1)}
-                    </p>
-                    <h3 className="mt-2 font-display text-3xl font-bold text-ink ">
-                      {surprisePick.title}
-                    </h3>
-                    <p className="mt-3 text-sm leading-relaxed text-ink-soft ">
-                      {surprisePick.overview}
-                    </p>
-                    <p className="mt-4 text-xs leading-relaxed text-faint ">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-5">
+          {calibratedResults.map(({ movie, match }) => (
+            <MovieCard
+              key={movie.id}
+              movie={movie}
+              libraryEntry={library[movie.id]}
+              matchScore={match.total}
+              matchReason={match.reasons[0]}
+              onSelect={onSelectMovie}
+              onQuickToggle={onQuickToggle}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* TAB 3: Surprise */}
+      <div
+        id="foryou-panel-surprise"
+        role="tabpanel"
+        aria-labelledby="foryou-tab-surprise"
+        hidden={tab !== 'surprise'}
+        className="mt-8 space-y-6"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="font-display text-2xl font-bold text-ink">Tonight&apos;s pick</h2>
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+              <span>{surpriseMoodLabel}</span>
+              <span>{runtimeSummary(surpriseMaxRuntime)}</span>
+              <span>{surpriseExcludeWatched ? 'Library hidden' : 'Library included'}</span>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSurpriseOpen(true)}
+              aria-haspopup="dialog"
+              className={ADJUST_BUTTON_CLASS}
+            >
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              Adjust constraints
+            </button>
+            <button
+              type="button"
+              onClick={rollSurprise}
+              className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent-strong px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-strong-hover"
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Spin again
+            </button>
+          </div>
+        </div>
+
+        {surprisePick ? (
+          <div className="overflow-hidden rounded-xl border border-black/10 bg-surface dark:border-white/10">
+            <div className="grid grid-cols-1 sm:grid-cols-[220px_1fr] lg:grid-cols-[260px_1fr]">
+              <div className="aspect-[2/3] w-full overflow-hidden bg-surface-raised sm:aspect-auto sm:h-full">
+                <PosterArt movie={surprisePick} variant="poster" />
+              </div>
+              <div className="flex flex-col justify-between p-6">
+                <div>
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
+                    <span className="tabular-nums">{surprisePick.year}</span>
+                    <span>{surprisePick.production}</span>
+                    <span>{surprisePick.runtimeMin > 0 ? `${surprisePick.runtimeMin} min` : 'Film'}</span>
+                    <span className="inline-flex items-center gap-1 text-ink">
+                      <Star className="h-3.5 w-3.5 fill-accent text-accent" aria-hidden="true" />
+                      <span className="sr-only">Catalog score</span>
+                      <span className="tabular-nums">{surprisePick.score.toFixed(1)}</span>
+                    </span>
+                  </div>
+                  <h3 className="mt-2 font-display text-3xl font-bold text-ink">
+                    {surprisePick.title}
+                  </h3>
+                  <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+                    {surprisePick.overview}
+                  </p>
+                  <div className="mt-4 border-l-2 border-accent pl-3">
+                    <p className="text-[11px] font-semibold text-accent-fg">Kaze note</p>
+                    <p className="mt-1 text-xs leading-relaxed text-ink-soft">
                       {surprisePick.editorialNote}
                     </p>
                   </div>
-                  <div className="mt-6 flex flex-wrap gap-3">
-                    <button
-                      type="button"
-                      onClick={() => onSelectMovie(surprisePick)}
-                      className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-white hover:bg-accent-hover"
-                    >
-                      Open full details
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onQuickToggle(surprisePick)}
-                      className="inline-flex h-10 items-center rounded-lg border border-black/15 px-4 text-xs font-medium text-ink hover:bg-black/5 dark:border-white/15  dark:hover:bg-white/6"
-                    >
-                      {library[surprisePick.id] ? 'Saved in library' : 'Add to watchlist'}
-                    </button>
-                  </div>
+                </div>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onSelectMovie(surprisePick)}
+                    className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent-strong px-4 text-xs font-semibold text-white transition-colors hover:bg-accent-strong-hover"
+                  >
+                    Open full details
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onQuickToggle(surprisePick)}
+                    className="inline-flex h-11 items-center rounded-lg border border-black/15 px-4 text-xs font-medium text-ink transition-colors hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/6"
+                  >
+                    {library[surprisePick.id] ? 'Saved in library' : 'Add to watchlist'}
+                  </button>
                 </div>
               </div>
-            ) : (
-              <div className="flex h-full min-h-[280px] flex-col items-center justify-center rounded-xl border border-dashed border-black/15 p-8 text-center dark:border-white/15">
-                <p className="font-display text-lg font-semibold text-ink ">
-                  No unwatched titles match those constraints
-                </p>
-                <p className="mt-1 text-sm text-muted ">
-                  Loosen the mood or runtime limit to spin again.
-                </p>
-              </div>
-            )}
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="flex min-h-[280px] flex-col items-center justify-center rounded-xl border border-dashed border-black/15 p-8 text-center dark:border-white/15">
+            <p className="font-display text-lg font-semibold text-ink">
+              No unwatched titles match those constraints
+            </p>
+            <p className="mt-1 text-sm text-muted">Loosen the mood or runtime limit to spin again.</p>
+          </div>
+        )}
+      </div>
+
+      {showPilot && FEATURES_CONFIG.aiTastePilotEnabled && (
+        <TastePilotDialog
+          catalog={catalog}
+          onClose={() => setShowPilot(false)}
+          onSelectMovie={onSelectMovie}
+        />
+      )}
+
+      {blendOpen && (
+        <BlendDialog
+          tasteCatalog={tasteCatalog}
+          initial={{
+            titleAId,
+            titleBId,
+            ratioA,
+            maxRuntime: maxRuntimeBlend,
+            hideTracked,
+          }}
+          onClose={() => setBlendOpen(false)}
+          onApply={applyBlend}
+        />
+      )}
+
+      {calibrateOpen && (
+        <CalibrateDialog
+          tasteCatalog={tasteCatalog}
+          profile={tasteProfile}
+          onClose={() => setCalibrateOpen(false)}
+          onApply={applyCalibrate}
+        />
+      )}
+
+      {surpriseOpen && (
+        <SurpriseDialog
+          initial={{
+            mood: surpriseMood,
+            maxRuntime: surpriseMaxRuntime,
+            excludeWatched: surpriseExcludeWatched,
+          }}
+          onClose={() => setSurpriseOpen(false)}
+          onApply={applySurprise}
+        />
       )}
     </div>
   );

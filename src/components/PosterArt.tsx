@@ -86,17 +86,23 @@ export function PosterArt({ movie, variant = 'poster', compact = false, decorati
     >
       {decorative ? null : (
         <>
-          <div className="relative z-10 flex items-center gap-1.5 pr-9 text-[11px] font-mono tabular-nums tracking-wide opacity-75">
-            <span>{movie.year}</span>
-            {!compact && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{movie.runtimeMin > 0 ? `${movie.runtimeMin} min` : 'Film'}</span>
-              </>
-            )}
-          </div>
-          <div className="relative z-10">
-            <Film className="mb-2 h-6 w-6 text-accent" aria-hidden="true" />
+          {!compact && (
+            <div className="relative z-10 flex items-center gap-2 pr-9 text-[11px] tabular-nums opacity-75">
+              <span>{movie.year}</span>
+              <span>{movie.runtimeMin > 0 ? `${movie.runtimeMin} min` : 'Film'}</span>
+            </div>
+          )}
+          <div
+            className={
+              compact
+                ? 'relative z-10 flex h-full flex-col justify-end'
+                : 'relative z-10'
+            }
+          >
+            <Film
+              className={compact ? 'mb-1 h-4 w-4 text-accent' : 'mb-2 h-6 w-6 text-accent'}
+              aria-hidden="true"
+            />
             {!compact && (
               <p
                 className="mb-1 text-[11px] opacity-65 truncate"
@@ -110,7 +116,7 @@ export function PosterArt({ movie, variant = 'poster', compact = false, decorati
                 variant === 'hero' || variant === 'banner'
                   ? 'text-2xl sm:text-3xl max-w-md'
                   : compact
-                    ? 'text-[10px] leading-[1.15] line-clamp-4 break-words [overflow-wrap:anywhere]'
+                    ? 'text-[10px] leading-[1.15] line-clamp-3 break-words [overflow-wrap:anywhere]'
                     : 'text-lg line-clamp-3'
               }`}
             >
