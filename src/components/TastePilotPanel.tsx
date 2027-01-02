@@ -106,20 +106,8 @@ export function TastePilotPanel({ catalog = [], onSelectMovie }: TastePilotPanel
   }
 
   return (
-    <div className="mt-8 space-y-6">
-      <div className="rounded-xl border border-black/10 bg-surface p-6 dark:border-white/10">
-        <div className="flex items-center gap-2">
-          <Compass className="h-5 w-5 shrink-0 text-accent-fg" aria-hidden="true" />
-          <h2 className="font-display text-lg font-bold text-ink">
-            TastePilot: plan my watch session
-          </h2>
-        </div>
-        <p className="mt-1 text-sm text-muted">
-          Tell TastePilot your time and mood. It builds tonight&apos;s plan from your taste profile
-          and library.
-        </p>
-
-        <div className="mt-5 space-y-4">
+    <div className="space-y-6">
+      <div className="space-y-4">
           <div>
             <p className="text-xs font-medium text-ink-soft">Free time</p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -221,28 +209,27 @@ export function TastePilotPanel({ catalog = [], onSelectMovie }: TastePilotPanel
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handlePlan}
-          disabled={loading}
-          className="mt-2 inline-flex h-11 items-center gap-2 rounded-lg bg-accent-strong px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-strong-hover disabled:opacity-60"
-        >
-          {loading ? (
-            <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Compass className="h-4 w-4" aria-hidden="true" />
-          )}
-          {loading ? 'Planning…' : 'Plan my session'}
-        </button>
-        {error && (
-          <p
-            role="alert"
-            className="mt-3 rounded-lg border border-accent/35 bg-accent/10 px-3 py-2 text-xs text-accent-fg"
-          >
-            {error} Try Blend, Calibrate, or Surprise instead.
-          </p>
+      <button
+        type="button"
+        onClick={handlePlan}
+        disabled={loading}
+        className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent-strong px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-strong-hover disabled:opacity-60"
+      >
+        {loading ? (
+          <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
+        ) : (
+          <Compass className="h-4 w-4" aria-hidden="true" />
         )}
-      </div>
+        {loading ? 'Planning…' : 'Plan my session'}
+      </button>
+      {error && (
+        <p
+          role="alert"
+          className="rounded-lg border border-accent/35 bg-accent/10 px-3 py-2 text-xs text-accent-fg"
+        >
+          {error} Try Blend, Calibrate, or Surprise instead.
+        </p>
+      )}
 
       {plan && (
         <div className="space-y-3" aria-live="polite">

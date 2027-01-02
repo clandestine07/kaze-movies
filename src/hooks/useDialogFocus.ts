@@ -17,7 +17,10 @@ const FOCUSABLE_SELECTOR = [
  * - locks background scroll
  * - restores focus to the trigger element on close
  */
-export function useDialogFocus(onClose: () => void): RefObject<HTMLDivElement | null> {
+export function useDialogFocus(
+  onClose: () => void,
+  initialFocusSelector?: string,
+): RefObject<HTMLDivElement | null> {
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -36,7 +39,10 @@ export function useDialogFocus(onClose: () => void): RefObject<HTMLDivElement | 
     };
 
     const focusables = getFocusable();
-    (focusables[0] ?? dialog)?.focus({ preventScroll: true });
+    const preferred = initialFocusSelector
+      ? dialog?.querySelector<HTMLElement>(initialFocusSelector)
+      : null;
+    (preferred ?? focusables[0] ?? dialog)?.focus({ preventScroll: true });
 
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
