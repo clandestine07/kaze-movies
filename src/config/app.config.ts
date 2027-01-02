@@ -192,6 +192,12 @@ export const SEARCH_CONFIG = {
   debounceMs: 380,
 } as const;
 
+export const COMPARE_CONFIG = {
+  minFavorites: 3,
+  maxFavorites: 5,
+  bothLoveLimit: 4,
+} as const;
+
 export const RECOMMENDATION_CONFIG = {
   defaultLimit: 10,
   discoverLimit: 5,
