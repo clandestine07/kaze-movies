@@ -17,7 +17,7 @@
     "clean": "node -e \"const fs=require('node:fs');for(const p of ['dist','server.js'])fs.rmSync(p,{recursive:true,force:true});\""
   },
   "dependencies": {
-    "@neon/config": "^1.20.0",
+    "@neon/config": "^1.20.2",
     "@neon/env": "^2.2.1",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
