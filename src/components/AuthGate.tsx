@@ -51,6 +51,11 @@ function describeNext(next: string | null | undefined): string | null {
   if (next === '/for-you') return 'Sign in to see your picks.';
   if (next === '/taste-dna') return 'Sign in to see your Taste DNA.';
   if (next.startsWith('/film/')) return 'Sign in to save or review this film.';
+  if (next.startsWith('/compare')) {
+    return next.includes('save=1')
+      ? 'Sign in to save the films you picked.'
+      : 'Sign in to keep comparing films.';
+  }
   if (next.startsWith('/browse')) return 'Sign in to keep browsing.';
   return 'Sign in to pick up where you left off.';
 }

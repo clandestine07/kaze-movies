@@ -1,4 +1,4 @@
-import { Bookmark, Check, ChevronLeft, ChevronRight, Search, Star } from 'lucide-react';
+import { Bookmark, Check, ChevronLeft, ChevronRight, Search, Star, Users } from 'lucide-react';
 import { useMemo, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { RECOMMENDATION_CONFIG } from '../config/app.config';
 import { CURATED_COLLECTIONS, MOODS } from '../data/collections';
@@ -323,6 +323,36 @@ export function DiscoverView({
               onQuickToggle={onQuickToggle}
             />
           ))}
+        </div>
+      </section>
+
+      {/* Public taste compare invite */}
+      <section
+        aria-labelledby="compare-invite-heading"
+        className="mt-16 border-y border-black/10 py-7 dark:border-white/10"
+      >
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold text-accent-fg">Taste Compare</p>
+            <h2
+              id="compare-invite-heading"
+              className="mt-1.5 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+            >
+              Find your film twin
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              Pick 3–5 films you love, share a link, and see how your taste lines up with a
+              friend&apos;s — no account needed to compare.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('compare')}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-start rounded-lg bg-accent-strong px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-strong-hover sm:self-auto"
+          >
+            <Users className="h-4 w-4" aria-hidden="true" />
+            Compare with a friend
+          </button>
         </div>
       </section>
 

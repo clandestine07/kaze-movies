@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AuthGate } from './components/AuthGate';
 import { BrowseView } from './components/BrowseView';
 import { CollectionModal } from './components/CollectionModal';
+import { CompareView } from './components/CompareView';
 import { DeleteAccountModal } from './components/DeleteAccountModal';
 import { DiscoverView } from './components/DiscoverView';
 import { Footer } from './components/Footer';
@@ -34,6 +35,7 @@ import {
   setUnauthorizedHandler,
   syncLibraryToServer,
 } from './utils/api';
+import { mergeFavoritePicks, resolveCompareFavorites } from './utils/compare';
 import {
   deriveTasteProfileFromLibrary,
   filterTasteReadyCatalog,
@@ -72,6 +74,8 @@ function viewRoute(view: AppView): Route {
   switch (view) {
     case 'browse':
       return { view: 'browse', q: '' };
+    case 'compare':
+      return { view: 'compare', ids: [], you: [], save: false };
     case 'forYou':
       return { view: 'forYou' };
     case 'library':
@@ -460,6 +464,19 @@ function GuestShell({
             onRequireAuth={goSignIn}
           />
         )}
+
+        {contentRoute?.view === 'compare' && (
+          <CompareView
+            key={contentRoute.ids.join(',')}
+            catalog={CATALOG}
+            route={contentRoute}
+            isSignedIn={false}
+            tasteProfile={DEFAULT_TASTE_PROFILE}
+            onSelectMovie={openFilm}
+            onSignInFor={(next) => navigate({ view: 'signin', next: safeNextPath(next) })}
+            onNavigate={navigateToView}
+          />
+        )}
       </main>
 
       <Footer isSignedIn={false} onNavigate={navigateToView} onSignIn={goSignIn} />
@@ -751,6 +768,20 @@ function Workspace({
     navigate({ view: 'discover' }, { replace: true });
   }
 
+  function handleSaveComparePicks(pickIds: string[]) {
+    const picks = resolveCompareFavorites(tasteCatalog, pickIds);
+    if (picks.length === 0) return;
+    const validIds = picks.map((movie) => movie.id);
+    setTasteProfile((prev) => ({
+      ...prev,
+      favoriteMovieIds: mergeFavoritePicks(prev.favoriteMovieIds, validIds),
+    }));
+    notify(
+      `Saved ${validIds.length} ${validIds.length === 1 ? 'film' : 'films'} to your taste profile.`,
+      'success',
+    );
+  }
+
   function handleQuickToggle(movie: Movie) {
     const wasSaved = Boolean(library[movie.id]);
     setLibrary((prev) => {
@@ -975,6 +1006,20 @@ function Workspace({
             onSelectMovie={openFilm}
             onQuickToggle={handleQuickToggle}
             onRequireAuth={() => navigate({ view: 'signin', next: null })}
+          />
+        )}
+
+        {contentRoute?.view === 'compare' && (
+          <CompareView
+            key={contentRoute.ids.join(',')}
+            catalog={tasteCatalog}
+            route={contentRoute}
+            isSignedIn
+            tasteProfile={tasteProfile}
+            onSelectMovie={openFilm}
+            onSaveTasteProfile={handleSaveComparePicks}
+            onReplaceRoute={(next) => navigate(next, { replace: true })}
+            onNavigate={navigateToView}
           />
         )}
 

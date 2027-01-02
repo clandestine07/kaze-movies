@@ -16,6 +16,11 @@ export function Footer({ isSignedIn, onNavigate, onSignIn }: FooterProps) {
     ? [
         { label: 'Discover', href: routeToPath({ view: 'discover' }), view: 'discover' },
         { label: 'Browse', href: routeToPath({ view: 'browse', q: '' }), view: 'browse' },
+        {
+          label: 'Compare',
+          href: routeToPath({ view: 'compare', ids: [], you: [], save: false }),
+          view: 'compare',
+        },
         { label: 'For You', href: routeToPath({ view: 'forYou' }), view: 'forYou' },
         { label: 'Library', href: routeToPath({ view: 'library' }), view: 'library' },
         { label: 'Taste DNA', href: routeToPath({ view: 'tasteDna' }), view: 'tasteDna' },
@@ -23,6 +28,11 @@ export function Footer({ isSignedIn, onNavigate, onSignIn }: FooterProps) {
     : [
         { label: 'Discover', href: routeToPath({ view: 'discover' }), view: 'discover' },
         { label: 'Browse', href: routeToPath({ view: 'browse', q: '' }), view: 'browse' },
+        {
+          label: 'Compare',
+          href: routeToPath({ view: 'compare', ids: [], you: [], save: false }),
+          view: 'compare',
+        },
         { label: 'Sign in', href: routeToPath({ view: 'signin', next: null }), signIn: true },
       ];
 
