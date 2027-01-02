@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
 const dialogStack: symbol[] = [];
+let bodyOverflowBeforeLock: string | null = null;
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -29,11 +30,13 @@ export function useDialogFocus(
 
   useEffect(() => {
     const dialogId = Symbol('dialog');
+    if (dialogStack.length === 0) {
+      bodyOverflowBeforeLock = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
     dialogStack.push(dialogId);
     const dialog = dialogRef.current;
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
 
     const getFocusable = (): HTMLElement[] => {
       if (!dialog) return [];
@@ -64,13 +67,16 @@ export function useDialogFocus(
       }
       const first = items[0];
       const last = items[items.length - 1];
-      const active = document.activeElement;
+      const active = document.activeElement as HTMLElement | null;
+      const activeIndex = active ? items.indexOf(active) : -1;
       if (e.shiftKey) {
-        if (active === first || active === dialog || !dialog.contains(active)) {
+        // Wrap from the first tabbable, or from a non-tabbable focus target
+        // inside the dialog such as its tabindex=-1 heading.
+        if (activeIndex <= 0) {
           e.preventDefault();
           last.focus();
         }
-      } else if (active === last || !dialog.contains(active)) {
+      } else if (activeIndex === -1 || activeIndex === items.length - 1) {
         e.preventDefault();
         first.focus();
       }
@@ -81,7 +87,10 @@ export function useDialogFocus(
       document.removeEventListener('keydown', handleKeyDown, true);
       const stackIndex = dialogStack.indexOf(dialogId);
       if (stackIndex >= 0) dialogStack.splice(stackIndex, 1);
-      document.body.style.overflow = previousOverflow;
+      if (dialogStack.length === 0) {
+        document.body.style.overflow = bodyOverflowBeforeLock ?? '';
+        bodyOverflowBeforeLock = null;
+      }
       if (previouslyFocused && document.contains(previouslyFocused)) {
         previouslyFocused.focus({ preventScroll: true });
       }
