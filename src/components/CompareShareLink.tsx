@@ -80,7 +80,7 @@ export function CompareShareLink({
             readOnly
             value={url}
             onFocus={(e) => e.currentTarget.select()}
-            className="h-11 min-w-0 flex-1 rounded-lg border border-black/15 bg-surface-raised px-3 text-sm text-ink dark:border-white/15"
+            className="h-11 w-full min-w-0 rounded-lg border border-black/15 bg-surface-raised px-3 text-sm text-ink dark:border-white/15 sm:flex-1"
           />
         )}
         <button
