@@ -48,7 +48,11 @@ export function OverlayDialog({
       >
         <div className="flex items-start justify-between gap-4 border-b border-black/8 px-5 py-4 dark:border-white/8 sm:px-6 sm:py-5">
           <div className="min-w-0">
-            <h2 id={titleId} className="font-display text-xl font-bold text-ink">
+            <h2
+              id={titleId}
+              tabIndex={-1}
+              className="font-display text-xl font-bold text-ink"
+            >
               {title}
             </h2>
             {description && (

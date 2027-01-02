@@ -1,3 +1,4 @@
+import { ArrowLeft, Share2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { COMPARE_CONFIG } from '../config/app.config';
 import type { AppView, Movie, TasteProfile } from '../types/movie';
@@ -10,6 +11,7 @@ import type { Route } from '../utils/routing';
 import { ComparePicker } from './ComparePicker';
 import { CompareResult } from './CompareResult';
 import { CompareShareLink } from './CompareShareLink';
+import { OverlayDialog } from './OverlayDialog';
 import { PosterArt } from './PosterArt';
 
 interface CompareViewProps {
@@ -27,6 +29,9 @@ interface CompareViewProps {
 const PRIMARY_BUTTON_CLASS =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent-strong px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-strong-hover disabled:cursor-not-allowed disabled:opacity-50';
 
+const SECONDARY_BUTTON_CLASS =
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-black/15 px-4 text-sm font-medium text-ink transition-colors hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/6';
+
 export function CompareView({
   catalog,
   route,
@@ -38,6 +43,8 @@ export function CompareView({
   onSignInFor,
   onNavigate,
 }: CompareViewProps) {
+  const minPicks = COMPARE_CONFIG.minFavorites;
+  const maxPicks = COMPARE_CONFIG.maxFavorites;
   const tasteCatalog = useMemo(() => filterTasteReadyCatalog(catalog), [catalog]);
   const inviterPicks = useMemo(
     () => resolveCompareFavorites(tasteCatalog, route.ids),
@@ -47,13 +54,12 @@ export function CompareView({
     () => inviterPicks.map((movie) => movie.id),
     [inviterPicks],
   );
+  const isInviteMode = route.ids.length > 0;
+  const incompleteInvite = isInviteMode && inviterPicks.length < minPicks;
   const handoffPicks = useMemo(
     () => (isSignedIn ? resolveCompareFavorites(tasteCatalog, route.you) : []),
     [isSignedIn, tasteCatalog, route.you],
   );
-
-  const minPicks = COMPARE_CONFIG.minFavorites;
-  const maxPicks = COMPARE_CONFIG.maxFavorites;
 
   const [selectedIds, setSelectedIds] = useState<string[]>(() => {
     if (!isSignedIn) return [];
@@ -71,10 +77,12 @@ export function CompareView({
       handoffPicks.length >= minPicks &&
       inviterPicks.length >= minPicks,
   );
+  const [shareOpen, setShareOpen] = useState(false);
 
   const handoffSignatureRef = useRef<string | null>(null);
   const pickerHeadingRef = useRef<HTMLHeadingElement>(null);
   const focusPickerAfterChangeRef = useRef(false);
+  const wasBelowMinRef = useRef(selectedIds.length < minPicks);
 
   // Saves the visitor's picks once after sign-in, then strips the handoff query
   // so a refresh keeps the clean invite URL and never saves twice.
@@ -96,6 +104,14 @@ export function CompareView({
     onSaveTasteProfile,
     onReplaceRoute,
   ]);
+
+  // Auto-open the share popup only when a pick crosses the 3-film threshold;
+  // prefilled profiles and later 4th/5th picks keep the top bar trigger instead.
+  useEffect(() => {
+    const belowMin = selectedIds.length < minPicks;
+    if (!isInviteMode && wasBelowMinRef.current && !belowMin) setShareOpen(true);
+    wasBelowMinRef.current = belowMin;
+  }, [isInviteMode, selectedIds.length, minPicks]);
 
   useEffect(() => {
     if (showResult || !focusPickerAfterChangeRef.current) return;
@@ -119,13 +135,10 @@ export function CompareView({
     });
   }
 
-  function handleChangePicks() {
+  function handleCloseResult() {
     focusPickerAfterChangeRef.current = true;
     setShowResult(false);
   }
-
-  const isInviteMode = route.ids.length > 0;
-  const incompleteInvite = isInviteMode && inviterPicks.length < minPicks;
 
   if (incompleteInvite) {
     return (
@@ -153,6 +166,7 @@ export function CompareView({
 
   if (!isInviteMode) {
     const remaining = Math.max(0, minPicks - selectedIds.length);
+    const linkReady = selectedIds.length >= minPicks;
     return (
       <div className="mx-auto max-w-[1320px] px-4 pb-12 pt-8 sm:px-6 lg:px-8">
         <header className="max-w-2xl">
@@ -167,50 +181,61 @@ export function CompareView({
         </header>
 
         <section aria-label="Pick your favorite films" className="mt-8">
-          <ComparePicker
-            catalog={tasteCatalog}
-            selectedIds={selectedIds}
-            onToggle={handleToggle}
-          />
+          <div className="flex flex-wrap items-center justify-between gap-3 border-y border-black/10 py-4 dark:border-white/10">
+            <p className="text-sm font-medium text-ink-soft">
+              {linkReady
+                ? 'Your compare link is ready.'
+                : `Pick ${remaining} more ${remaining === 1 ? 'film' : 'films'} to unlock your compare link.`}
+            </p>
+            {linkReady && (
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                className={SECONDARY_BUTTON_CLASS}
+              >
+                <Share2 className="h-4 w-4" aria-hidden="true" />
+                Share link
+              </button>
+            )}
+          </div>
+          <div className="mt-5">
+            <ComparePicker
+              catalog={tasteCatalog}
+              selectedIds={selectedIds}
+              onToggle={handleToggle}
+            />
+          </div>
         </section>
 
-        <div className="mt-8">
-          {selectedIds.length < minPicks ? (
-            <div className="border-y border-black/10 py-5 dark:border-white/10">
-              <p className="text-sm font-medium text-ink-soft">
-                Pick {remaining} more {remaining === 1 ? 'film' : 'films'} to unlock your compare
-                link.
-              </p>
-              <p className="mt-1 text-xs text-muted">
-                Your link carries only the films you pick. Nothing else.
-              </p>
-            </div>
-          ) : (
-            <section
-              aria-labelledby="compare-link-heading"
-              className="border-y border-black/10 py-6 dark:border-white/10"
-            >
-              <h2
-                id="compare-link-heading"
-                className="font-display text-xl font-bold tracking-tight text-ink"
+        {shareOpen && linkReady && (
+          <OverlayDialog
+            titleId="compare-link-heading"
+            title="Your compare link is ready"
+            description="Send it to a friend. They can pick their favorites without an account and see how you two line up."
+            onClose={() => setShareOpen(false)}
+            widthClassName="sm:max-w-xl"
+            initialFocusSelector="input[readonly]"
+            footer={
+              <button
+                type="button"
+                onClick={() => setShareOpen(false)}
+                className={SECONDARY_BUTTON_CLASS}
               >
-                Your compare link is ready
-              </h2>
-              <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted">
-                Send it to a friend. They can pick their favorites without an account and see how
-                you two line up.
-              </p>
-              <div className="mt-4 max-w-2xl">
-                <CompareShareLink
-                  ids={selectedIds}
-                  label="Your compare link"
-                  buttonLabel="Copy link"
-                  alwaysShowInput
-                />
-              </div>
-            </section>
-          )}
-        </div>
+                Keep picking
+              </button>
+            }
+          >
+            <CompareShareLink
+              ids={selectedIds}
+              label="Your compare link"
+              buttonLabel="Copy link"
+              alwaysShowInput
+            />
+            <p className="mt-3 text-xs leading-relaxed text-muted">
+              Your link carries only the films you pick. Nothing else.
+            </p>
+          </OverlayDialog>
+        )}
       </div>
     );
   }
@@ -266,8 +291,57 @@ export function CompareView({
         </ul>
       </section>
 
-      {result ? (
-        <div className="mt-8">
+      <section aria-labelledby="compare-your-picks-heading" className="mt-8">
+        <h2
+          id="compare-your-picks-heading"
+          ref={pickerHeadingRef}
+          tabIndex={-1}
+          className="scroll-mt-24 font-display text-2xl font-bold tracking-tight text-ink"
+        >
+          Pick your favorites
+        </h2>
+        <div className="mt-4">
+          <ComparePicker
+            catalog={tasteCatalog}
+            selectedIds={selectedIds}
+            onToggle={handleToggle}
+          />
+        </div>
+        <div className="mt-6 flex flex-col gap-3 border-t border-black/10 pt-5 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-ink-soft">
+            {selectedIds.length < minPicks
+              ? `Pick ${remaining} more ${remaining === 1 ? 'film' : 'films'} to see your match.`
+              : `${selectedIds.length} of ${maxPicks} picked — ready when you are.`}
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowResult(true)}
+            disabled={selectedIds.length < minPicks}
+            className={PRIMARY_BUTTON_CLASS}
+          >
+            See our match
+          </button>
+        </div>
+      </section>
+
+      {result && (
+        <OverlayDialog
+          titleId="compare-result-heading"
+          title="Your film twin score"
+          onClose={handleCloseResult}
+          widthClassName="sm:max-w-4xl"
+          initialFocusSelector="#compare-result-heading"
+          footer={
+            <button
+              type="button"
+              onClick={handleCloseResult}
+              className={SECONDARY_BUTTON_CLASS}
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Change picks
+            </button>
+          }
+        >
           <CompareResult
             inviterIds={inviterIds}
             yourIds={selectedIds}
@@ -278,42 +352,8 @@ export function CompareView({
             onSaveTasteProfile={onSaveTasteProfile}
             onSignInFor={onSignInFor}
             onNavigate={onNavigate}
-            onChangePicks={handleChangePicks}
           />
-        </div>
-      ) : (
-        <section aria-labelledby="compare-your-picks-heading" className="mt-8">
-          <h2
-            id="compare-your-picks-heading"
-            ref={pickerHeadingRef}
-            tabIndex={-1}
-            className="scroll-mt-24 font-display text-2xl font-bold tracking-tight text-ink"
-          >
-            Pick your favorites
-          </h2>
-          <div className="mt-4">
-            <ComparePicker
-              catalog={tasteCatalog}
-              selectedIds={selectedIds}
-              onToggle={handleToggle}
-            />
-          </div>
-          <div className="mt-6 flex flex-col gap-3 border-t border-black/10 pt-5 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-ink-soft">
-              {selectedIds.length < minPicks
-                ? `Pick ${remaining} more ${remaining === 1 ? 'film' : 'films'} to see your match.`
-                : `${selectedIds.length} of ${maxPicks} picked — ready when you are.`}
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowResult(true)}
-              disabled={selectedIds.length < minPicks}
-              className={PRIMARY_BUTTON_CLASS}
-            >
-              See our match
-            </button>
-          </div>
-        </section>
+        </OverlayDialog>
       )}
     </div>
   );
